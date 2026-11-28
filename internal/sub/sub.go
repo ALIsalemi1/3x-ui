@@ -293,12 +293,6 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	// subscription path prefix (LinksPath + "assets") so reverse proxies
 	// running the panel under a URI prefix can resolve those URLs too.
 	// Note: LinksPath always starts and ends with "/" (validated in settings).
-	var linksPathForAssets string
-	if LinksPath == "/" {
-		linksPathForAssets = "/assets"
-	} else {
-		linksPathForAssets = strings.TrimRight(LinksPath, "/") + "/assets"
-	}
 
 	var assetsFS http.FileSystem
 	if _, err := os.Stat("internal/web/dist/assets"); err == nil {
@@ -310,31 +304,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	}
 
 	if assetsFS != nil {
-		engine.StaticFS("/assets", assetsFS)
-		if linksPathForAssets != "/assets" {
-			engine.StaticFS(linksPathForAssets, assetsFS)
-		}
-
-		// Browser may resolve subpage assets relative to the request URL —
-		// /sub/<basePath>/<subId>/assets/... — so route those to the same FS.
-		if LinksPath != "/" {
-			engine.Use(func(c *gin.Context) {
-				path := c.Request.URL.Path
-				pathPrefix := strings.TrimRight(LinksPath, "/") + "/"
-				if strings.HasPrefix(path, pathPrefix) && strings.Contains(path, "/assets/") {
-					_, after, ok := strings.Cut(path, "/assets/")
-					if ok {
-						assetPath := after // +8 to skip "/assets/"
-						if assetPath != "" {
-							c.FileFromFS(assetPath, assetsFS)
-							c.Abort()
-							return
-						}
-					}
-				}
-				c.Next()
-			})
-		}
+		mountSubscriptionAssets(engine, LinksPath, assetsFS)
 	}
 
 	g := engine.Group("/")

@@ -4,7 +4,6 @@ import 'antd/dist/reset.css';
 
 import { readyI18n } from '@/i18n/react';
 import { ThemeProvider } from '@/hooks/useTheme';
-import { QueryProvider } from '@/api/QueryProvider';
 import SubPage from '@/pages/sub/SubPage';
 
 const messageContainer = document.getElementById('message');
@@ -17,9 +16,7 @@ readyI18n('subscription').then(() => {
   if (root) {
     createRoot(root).render(
       <ThemeProvider>
-        <QueryProvider>
-          <SubPage />
-        </QueryProvider>
+        <SubPage />
       </ThemeProvider>,
     );
   }
