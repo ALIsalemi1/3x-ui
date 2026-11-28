@@ -20,7 +20,7 @@ var welcomeAnimation []byte
 func (inst *botInstance) sendWelcome(chatID int64, text string, markup telego.ReplyMarkup) {
 	const filename = "welcome.mp4"
 	params := &telego.SendAnimationParams{
-		ChatID: tu.ID(chatID),
+		ChatID:    tu.ID(chatID),
 		Animation: telego.InputFile{File: bannerReader{Reader: bytes.NewReader(welcomeAnimation), filename: filename}},
 	}
 	separateText := utf8.RuneCountInString(text) > 1024
@@ -63,7 +63,7 @@ func (r bannerReader) Name() string { return r.filename }
 
 func bannerPhotoParams(chatID int64, filename string, data []byte, text string, markup telego.ReplyMarkup) (*telego.SendPhotoParams, bool) {
 	params := &telego.SendPhotoParams{
-		ChatID: tu.ID(chatID),
+		ChatID:    tu.ID(chatID),
 		Photo:  telego.InputFile{File: bannerReader{Reader: bytes.NewReader(data), filename: filename}},
 	}
 	// Keep long welcome messages intact rather than truncating text or HTML

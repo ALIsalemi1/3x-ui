@@ -66,7 +66,10 @@ func TestTrialDeliveryAndRecovery(test *testing.T) {
 					for _, files := range r.MultipartForm.File {
 						for _, file := range files {
 							reader, err := file.Open()
-							if err != nil { test.Error(err); continue }
+							if err != nil {
+								test.Error(err)
+								continue
+							}
 							message.Photo, _ = io.ReadAll(reader)
 							reader.Close()
 						}
