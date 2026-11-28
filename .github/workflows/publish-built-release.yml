@@ -48,6 +48,6 @@ jobs:
             test -s "$asset"
             sha256sum -c "$asset.sha256"
           done
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "$TAG" --notes 'Add the approved VPN SHOP gold logo animation to the bot welcome and main menu, with Telegram file caching and photo fallback. Bot presentation tests and all platform builds passed.'
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "$TAG" --generate-notes --notes 'Verified release: bot presentation tests and all platform builds passed. Installation assets include SHA-256 checksums.'
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" *.tar.gz *.zip *.sha256
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
