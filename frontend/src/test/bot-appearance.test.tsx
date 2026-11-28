@@ -11,6 +11,7 @@ function Editor() {
   return (
     <ThemeProvider>
       <BotAppearanceEditor
+        plans={[{ id: 12, name: 'Monthly plan', isTrial: false }]}
         value={value}
         onChange={setValue}
         welcome={welcome}
@@ -36,4 +37,28 @@ test('shop identity and translated menu edits appear in preview and save payload
   const saved = JSON.parse(screen.getByTestId('saved').textContent!);
   expect(saved.brandName).toBe('Salemi shop');
   expect(saved.labels['fa:buy']).toBe('خرید سریع');
+});
+
+test('individual button colors appear in preview and save payload', () => {
+  const { container } = render(<Editor />);
+  for (const [key, value] of [
+    ['buy', 'danger'],
+    ['subs', 'default'],
+    ['lang:fa', 'success'],
+    ['plan:12', 'primary'],
+  ]) {
+    const picker = container.querySelector(`[id="bot-color-${key}"]`)!;
+    fireEvent.change(picker, { target: { value } });
+  }
+  expect(container.querySelector('.bot-phone-menu-row span')?.getAttribute('style')).toContain(
+    '201, 54, 54',
+  );
+  fireEvent.click(container.querySelector('.bot-save-bar button')!);
+  const saved = JSON.parse(screen.getByTestId('saved').textContent!);
+  expect(saved.buttonStyles).toEqual({
+    buy: 'danger',
+    subs: 'default',
+    'lang:fa': 'success',
+    'plan:12': 'primary',
+  });
 });

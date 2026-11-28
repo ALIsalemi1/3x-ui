@@ -13,4 +13,5 @@ type BotPresentation struct {
 	HideSupport     bool              `json:"hideSupport"`
 	HideTutorial    bool              `json:"hideTutorial"`
 	Labels          map[string]string `json:"labels"`
+	ButtonStyles    map[string]string `json:"buttonStyles"`
 }

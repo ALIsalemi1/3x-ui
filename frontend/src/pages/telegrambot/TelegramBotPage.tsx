@@ -954,6 +954,7 @@ export default function TelegramBotPage() {
       label: t('pages.telegramBot.design.appearance'),
       children: (
         <BotAppearanceEditor
+          plans={plans}
           value={presentation}
           onChange={setPresentation}
           welcome={welcomeInput}

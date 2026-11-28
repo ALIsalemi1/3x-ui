@@ -56,6 +56,7 @@ func kindLabel(lang, kind string) string {
 }
 
 func (inst *botInstance) sendPlanList(chatID int64, lang string) {
+	cfg, _ := configFor(inst.ownerId)
 	plans, err := botSvc.ListPlans(inst.ownerId)
 	if err != nil {
 		inst.send(chatID, t(lang, "error"))
@@ -67,7 +68,7 @@ func (inst *botInstance) sendPlanList(chatID int64, lang string) {
 			continue
 		}
 		label := t(lang, "planOption", p.Name, common.FormatTraffic(p.TrafficGB*bytesPerGB), p.DurationDays, p.PriceToman)
-		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(label).WithCallbackData("buy:"+strconv.Itoa(p.Id))))
+		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(label).WithStyle(shopButtonStyle("plan:"+strconv.Itoa(p.Id), cfg)).WithCallbackData("buy:"+strconv.Itoa(p.Id))))
 	}
 	if len(rows) == 0 {
 		inst.send(chatID, t(lang, "noPlans"))

@@ -17,6 +17,7 @@ export const emptyPresentation: BotPresentation = {
   hideSupport: false,
   hideTutorial: false,
   labels: {},
+  buttonStyles: {},
 };
 
 const actions = ['buy', 'trial', 'invoices', 'subs', 'account', 'support', 'tutorial'] as const;
@@ -42,6 +43,7 @@ const fallbackLabels = {
 };
 
 interface Props {
+  plans?: { id: number; name: string; isTrial: boolean }[];
   value: BotPresentation;
   onChange: (value: BotPresentation) => void;
   welcome: string;
@@ -59,15 +61,49 @@ export default function BotAppearanceEditor({
   username,
   saving,
   onSave,
+  plans = [],
 }: Props) {
   const { t } = useTranslation();
   const { accent, setAccent, compact, setCompact } = useTheme();
   const [language, setLanguage] = useState<'fa' | 'en'>('fa');
-  const p = { ...emptyPresentation, ...value, labels: value.labels || {} };
+  const p = {
+    ...emptyPresentation,
+    ...value,
+    labels: value.labels || {},
+    buttonStyles: value.buttonStyles || {},
+  };
   const change = <K extends keyof BotPresentation>(key: K, next: BotPresentation[K]) =>
     onChange({ ...p, [key]: next });
   const label = (action: (typeof actions)[number]) =>
     p.labels[`${language}:${action}`]?.trim() || fallbackLabels[language][action];
+  const buttonStyle = (key: string) =>
+    p.buttonStyles[key] ??
+    (key === 'buy' || key === 'trial' || key.startsWith('plan:') ? 'success' : 'primary');
+  const previewStyle = (key: string) => {
+    const colors: Record<string, string> = {
+      primary: '#2481cc',
+      success: '#248a46',
+      danger: '#c93636',
+    };
+    const color = colors[buttonStyle(key)];
+    return color ? { background: color, color: '#fff' } : undefined;
+  };
+  const colorPicker = (key: string, title: string) => (
+    <label className="bot-field" key={key} htmlFor={`bot-color-${key}`}>
+      <span>{title}</span>
+      <select
+        id={`bot-color-${key}`}
+        value={buttonStyle(key)}
+        onChange={(e) => change('buttonStyles', { ...p.buttonStyles, [key]: e.target.value })}
+        className="bot-color-select"
+      >
+        <option value="default">{t('pages.telegramBot.design.colorDefault')}</option>
+        <option value="primary">{t('pages.telegramBot.design.colorBlue')}</option>
+        <option value="success">{t('pages.telegramBot.design.colorGreen')}</option>
+        <option value="danger">{t('pages.telegramBot.design.colorRed')}</option>
+      </select>
+    </label>
+  );
   const hidden = (action: string) =>
     (action === 'trial' && p.hideTrial) ||
     (action === 'support' && p.hideSupport) ||
@@ -205,6 +241,20 @@ export default function BotAppearanceEditor({
           </div>
           <p className="bot-field-help">{t('pages.telegramBot.design.linksHelp')}</p>
         </Card>
+        <Card title={t('pages.telegramBot.design.buttonColors')}>
+          <p className="bot-field-help">{t('pages.telegramBot.design.buttonColorsHelp')}</p>
+          <div className="bot-field-grid">
+            {actions.map((action) => colorPicker(action, label(action)))}
+            {colorPicker('lang:fa', 'فارسی 🇮🇷')}
+            {colorPicker('lang:en', 'English 🇬🇧')}
+            {plans
+              .filter((plan) => !plan.isTrial)
+              .map((plan) => colorPicker(`plan:${plan.id}`, plan.name))}
+          </div>
+          <Button onClick={() => change('buttonStyles', {})}>
+            {t('pages.telegramBot.design.resetColors')}
+          </Button>
+        </Card>
         <Card title={t('pages.telegramBot.design.panelStyle')}>
           <Space wrap className="bot-accent-picker">
             {Object.entries(PANEL_ACCENTS).map(([key, color]) => (
@@ -272,11 +322,24 @@ export default function BotAppearanceEditor({
               return visible.length ? (
                 <div className="bot-phone-menu-row" key={i}>
                   {visible.map((action) => (
-                    <span key={action}>{label(action as (typeof actions)[number])}</span>
+                    <span key={action} style={previewStyle(action)}>
+                      {label(action as (typeof actions)[number])}
+                    </span>
                   ))}
                 </div>
               ) : null;
             })}
+            <div className="bot-phone-menu-row">
+              <span style={previewStyle('lang:fa')}>فارسی 🇮🇷</span>
+              <span style={previewStyle('lang:en')}>English 🇬🇧</span>
+            </div>
+            {plans
+              .filter((plan) => !plan.isTrial)
+              .map((plan) => (
+                <div className="bot-phone-menu-row" key={plan.id}>
+                  <span style={previewStyle(`plan:${plan.id}`)}>{plan.name}</span>
+                </div>
+              ))}
           </div>
         </div>
         <p className="bot-field-help">{t('pages.telegramBot.design.previewHelp')}</p>

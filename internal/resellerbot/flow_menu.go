@@ -11,10 +11,10 @@ import (
 	tu "github.com/mymmrac/telego/telegoutil"
 )
 
-func languageKeyboard() *telego.InlineKeyboardMarkup {
+func languageKeyboard(cfg *model.BotConfig) *telego.InlineKeyboardMarkup {
 	return tu.InlineKeyboard(tu.InlineKeyboardRow(
-		tu.InlineKeyboardButton("فارسی 🇮🇷").WithCallbackData("lang:"+langFA),
-		tu.InlineKeyboardButton("English 🇬🇧").WithCallbackData("lang:"+langEN),
+		tu.InlineKeyboardButton("فارسی 🇮🇷").WithStyle(shopButtonStyle("lang:fa", cfg)).WithCallbackData("lang:"+langFA),
+		tu.InlineKeyboardButton("English 🇬🇧").WithStyle(shopButtonStyle("lang:en", cfg)).WithCallbackData("lang:"+langEN),
 	))
 }
 
@@ -46,12 +46,13 @@ func (inst *botInstance) handleStart(_ *th.Context, message telego.Message) erro
 	}
 
 	if customer.Language == "" {
-		if cfg, err := configFor(inst.ownerId); err == nil && (cfg.Presentation.DefaultLanguage == langFA || cfg.Presentation.DefaultLanguage == langEN) {
+		cfg, err := configFor(inst.ownerId)
+		if err == nil && (cfg.Presentation.DefaultLanguage == langFA || cfg.Presentation.DefaultLanguage == langEN) {
 			_ = botSvc.SetLanguage(customer.Id, cfg.Presentation.DefaultLanguage)
 			inst.sendMainMenu(message.Chat.ID, cfg.Presentation.DefaultLanguage)
 			return nil
 		}
-		inst.send(message.Chat.ID, t(langFA, "chooseLanguage")+"\n"+t(langEN, "chooseLanguage"), languageKeyboard())
+		inst.send(message.Chat.ID, t(langFA, "chooseLanguage")+"\n"+t(langEN, "chooseLanguage"), languageKeyboard(cfg))
 		return nil
 	}
 	inst.sendMainMenu(message.Chat.ID, customer.Language)

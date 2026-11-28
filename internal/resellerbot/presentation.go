@@ -39,7 +39,8 @@ func shopMenuKeyboard(lang string, cfg *model.BotConfig) *telego.ReplyKeyboardMa
 		buttons := []telego.KeyboardButton{}
 		for _, action := range row {
 			if !menuHidden(action, cfg) {
-				buttons = append(buttons, tu.KeyboardButton(shopMenuLabel(lang, action, cfg)))
+				style := shopButtonStyle(action, cfg)
+				buttons = append(buttons, tu.KeyboardButton(shopMenuLabel(lang, action, cfg)).WithStyle(style))
 			}
 		}
 		if len(buttons) > 0 {
@@ -47,6 +48,23 @@ func shopMenuKeyboard(lang string, cfg *model.BotConfig) *telego.ReplyKeyboardMa
 		}
 	}
 	return kb
+}
+
+func shopButtonStyle(action string, cfg *model.BotConfig) string {
+	if cfg != nil {
+		if style, ok := cfg.Presentation.ButtonStyles[action]; ok {
+			switch style {
+			case "primary", "success", "danger":
+				return style
+			case "default":
+				return ""
+			}
+		}
+	}
+	if action == "buy" || action == "trial" || strings.HasPrefix(action, "plan:") {
+		return "success"
+	}
+	return "primary"
 }
 
 func shopMenuAction(lang, text string, cfg *model.BotConfig) string {

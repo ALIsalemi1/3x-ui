@@ -41,3 +41,21 @@ func TestShopWelcomeEscapesBrandAndUsesEnglishGreeting(test *testing.T) {
 		test.Fatal("English greeting leaked into Persian")
 	}
 }
+
+func TestShopButtonStyles(test *testing.T) {
+	cfg := &model.BotConfig{Presentation: model.BotPresentation{ButtonStyles: map[string]string{
+		"buy": "danger", "trial": "default", "lang:fa": "success", "plan:12": "primary",
+	}}}
+	for key, want := range map[string]string{"buy": "danger", "trial": "", "subs": "primary", "lang:fa": "success", "plan:12": "primary", "plan:13": "success"} {
+		if got := shopButtonStyle(key, cfg); got != want {
+			test.Fatalf("%s style = %q, want %q", key, got, want)
+		}
+	}
+	kb := shopMenuKeyboard(langFA, cfg)
+	if kb.Keyboard[0][0].Style != "danger" || kb.Keyboard[1][0].Style != "" {
+		test.Fatal("menu did not apply configured styles")
+	}
+	if languageKeyboard(cfg).InlineKeyboard[0][0].Style != "success" {
+		test.Fatal("language button did not apply configured style")
+	}
+}

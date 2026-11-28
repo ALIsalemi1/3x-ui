@@ -362,6 +362,15 @@
 .bot-avatar {
   color: white;
 }
+.bot-color-select {
+  width: 100%;
+  padding: 7px 11px;
+  border: 1px solid var(--ant-color-border, #888);
+  border-radius: 6px;
+  background: var(--ant-color-bg-container, #fff);
+  color: var(--ant-color-text, #222);
+  font: inherit;
+}
 @media (max-width: 600px) {
   .bot-unsaved-alert {
     display: grid;

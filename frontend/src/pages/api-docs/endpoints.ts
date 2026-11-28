@@ -2966,7 +2966,7 @@ export const sections: readonly Section[] = [
             in: 'body',
             type: 'object',
             optional: true,
-            desc: 'BotPresentation: brandName (80 chars), welcomeEN (2000), announcement (600), defaultLanguage (auto/fa/en), menuLayout (spacious/compact), hideTrial/hideSupport/hideTutorial, supportURL/tutorialURL (https), labels keyed by fa:buy or en:buy etc. Text is rendered literally in Telegram.',
+            desc: 'BotPresentation: brandName (80 chars), welcomeEN (2000), announcement (600), defaultLanguage (auto/fa/en), menuLayout (spacious/compact), hideTrial/hideSupport/hideTutorial, supportURL/tutorialURL (https), labels keyed by fa:buy or en:buy etc.; buttonStyles keyed by menu action, lang:fa, lang:en or plan:ID, with default/primary/success/danger values. Text is rendered literally in Telegram.',
           },
           { name: 'walletEnabled', in: 'body', type: 'boolean' },
           { name: 'referralEnabled', in: 'body', type: 'boolean' },

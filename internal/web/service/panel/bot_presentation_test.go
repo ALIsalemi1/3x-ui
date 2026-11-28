@@ -11,6 +11,7 @@ func TestBotPresentationPersistsWithoutReplacingTokenOrOtherOwners(t *testing.T)
 	setupBotTestDB(t)
 	svc := BotService{}
 	p := &model.BotPresentation{BrandName: "Salemi", WelcomeEN: "Welcome aboard", Announcement: "New plans", MenuLayout: "compact", DefaultLanguage: "en", SupportURL: "https://t.me/support", Labels: map[string]string{"en:buy": "Browse plans"}}
+	p.ButtonStyles = map[string]string{"buy": "danger", "subs": "default", "lang:en": "success", "plan:12": "primary"}
 	if _, err := svc.SaveConfig(1, BotConfigInput{Token: "saved-token", Presentation: p}); err != nil {
 		t.Fatal(err)
 	}
@@ -28,6 +29,11 @@ func TestBotPresentationPersistsWithoutReplacingTokenOrOtherOwners(t *testing.T)
 	if got.Presentation.BrandName != "Salemi" || got.Presentation.Labels["en:buy"] != "Browse plans" || got.Token != "saved-token" {
 		t.Fatalf("lost saved configuration: %+v", got.Presentation)
 	}
+	for key, want := range p.ButtonStyles {
+		if got.Presentation.ButtonStyles[key] != want {
+			t.Fatalf("lost button style %s", key)
+		}
+	}
 	other, err := svc.GetConfig(2)
 	if err != nil {
 		t.Fatal(err)
@@ -44,6 +50,9 @@ func TestBotPresentationRejectsInvalidInputBeforeSaving(t *testing.T) {
 		p       model.BotPresentation
 		message string
 	}{
+		{model.BotPresentation{ButtonStyles: map[string]string{"buy": "purple"}}, "button style must be default, primary, success or danger"},
+		{model.BotPresentation{ButtonStyles: map[string]string{"unknown": "primary"}}, "invalid button style key"},
+		{model.BotPresentation{ButtonStyles: map[string]string{"plan:-1": "success"}}, "invalid button style key"},
 		{model.BotPresentation{SupportURL: "javascript:alert(1)"}, "support URL must use https"},
 		{model.BotPresentation{MenuLayout: "invalid"}, "menu layout must be spacious or compact"},
 		{model.BotPresentation{DefaultLanguage: "zz"}, "default language must be auto, fa or en"},

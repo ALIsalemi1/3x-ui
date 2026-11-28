@@ -3,6 +3,7 @@ package panel
 import (
 	"errors"
 	"net/url"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -32,6 +33,19 @@ func validateBotPresentation(p *model.BotPresentation) error {
 		}
 	}
 	valid := map[string]bool{"buy": true, "trial": true, "invoices": true, "subs": true, "account": true, "support": true, "tutorial": true}
+	for key, style := range p.ButtonStyles {
+		validKey := valid[key] || key == "lang:fa" || key == "lang:en"
+		if id, ok := strings.CutPrefix(key, "plan:"); ok {
+			n, err := strconv.Atoi(id)
+			validKey = err == nil && n > 0 && strconv.Itoa(n) == id
+		}
+		if !validKey {
+			return errors.New("invalid button style key")
+		}
+		if style != "default" && style != "primary" && style != "success" && style != "danger" {
+			return errors.New("button style must be default, primary, success or danger")
+		}
+	}
 	seen := map[string]bool{}
 	for key, label := range p.Labels {
 		lang, action, ok := strings.Cut(key, ":")
