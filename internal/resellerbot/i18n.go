@@ -35,6 +35,8 @@ func t(lang, key string, args ...any) string {
 
 var catalog = map[string]map[string]string{
 	langFA: {
+		"trialActivated": "✅ اشتراک تست شما فعال شد.",
+
 		"planLocation": "🇩🇪 آلمان",
 
 		"planVolumeHeader":   "حجم ▱",
@@ -170,6 +172,8 @@ var catalog = map[string]map[string]string{
 		"statsRevenue":          "💰 درآمد: %d تومان",
 	},
 	langEN: {
+		"trialActivated": "✅ Your free trial is active.",
+
 		"planLocation": "🇩🇪 Germany",
 
 		"planVolumeHeader":   "Volume ▱",

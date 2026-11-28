@@ -1,0 +1,117 @@
+package resellerbot
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/database"
+	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/sub"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+	"github.com/mymmrac/telego"
+)
+
+func TestTrialDeliveryAndRecovery(test *testing.T) {
+	for _, lang := range []string{langFA, langEN} {
+		test.Run(lang, func(test *testing.T) {
+			dbtest.InitDB(test, filepath.Join(test.TempDir(), "x-ui.db"))
+			service.RegisterSubLinkProvider(sub.NewLinkProvider())
+			test.Cleanup(func() { service.RegisterSubLinkProvider(nil) })
+			db := database.GetDB()
+			owner := &model.User{Username: "trial-owner", Role: "admin"}
+			if err := db.Create(owner).Error; err != nil {
+				test.Fatal(err)
+			}
+			inbound := &model.Inbound{UserId: owner.Id, Tag: "trial-vless", Enable: true, Listen: "203.0.113.5", Port: 443, Protocol: model.VLESS, Settings: `{"clients":[],"decryption":"none"}`, StreamSettings: `{"network":"tcp","security":"none"}`}
+			if err := db.Create(inbound).Error; err != nil {
+				test.Fatal(err)
+			}
+			plan := &model.BotPlan{OwnerId: owner.Id, Name: "Free trial", TrafficGB: 1, DurationDays: 1, InboundIds: []int{inbound.Id}, Enabled: true, IsTrial: true}
+			if err := db.Create(plan).Error; err != nil {
+				test.Fatal(err)
+			}
+			if err := db.Where("key = ?", "subURI").Delete(&model.Setting{}).Error; err != nil {
+				test.Fatal(err)
+			}
+			if err := db.Create(&model.Setting{Key: "subURI", Value: "https://sub.example/sub/"}).Error; err != nil {
+				test.Fatal(err)
+			}
+			type sentMessage struct {
+				Text        string          `json:"text"`
+				ReplyMarkup json.RawMessage `json:"reply_markup"`
+			}
+			messages := make(chan sentMessage, 16)
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var message sentMessage
+				if err := json.NewDecoder(r.Body).Decode(&message); err != nil {
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				messages <- message
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"ok":true,"result":{"message_id":1,"date":1,"chat":{"id":4242,"type":"private"}}}`))
+			}))
+			test.Cleanup(server.Close)
+			bot, err := telego.NewBot("123456:"+strings.Repeat("a", 35), telego.WithAPIServer(server.URL))
+			if err != nil {
+				test.Fatal(err)
+			}
+			inst := &botInstance{ownerId: owner.Id, bot: bot}
+			const buyerID int64 = 4242
+			inst.handleTrial(buyerID, buyerID, "buyer", lang)
+			var client model.ClientRecord
+			if err := db.Where("owner_id = ?", owner.Id).First(&client).Error; err != nil {
+				test.Fatal(err)
+			}
+			subscription, err := botSvc.GetSubscriptionByEmail(owner.Id, client.Email)
+			if err != nil {
+				test.Fatal(err)
+			}
+			assertDelivery := func(activated bool) {
+				test.Helper()
+				select {
+				case card := <-messages:
+					if strings.Contains(card.Text, t(lang, "trialActivated")) != activated || !strings.Contains(card.Text, "https://sub.example/sub/"+client.SubID) || !strings.Contains(string(card.ReplyMarkup), "sub:configs:"+strconv.Itoa(subscription.Id)) {
+						test.Fatalf("trial delivery lacks subscription link or buttons: %+v", card)
+					}
+				default:
+					test.Fatal("trial created but subscription card was not sent")
+				}
+				select {
+				case config := <-messages:
+					if !strings.Contains(config.Text, "vless://"+client.UUID+"@203.0.113.5:443") {
+						test.Fatalf("trial connection link was not sent: %q", config.Text)
+					}
+				default:
+					test.Fatal("trial connection link was not sent automatically")
+				}
+			}
+			assertDelivery(true)
+			// A newer trial owned by a different buyer must not be redelivered
+			// to this buyer, and recovery must not create an additional client.
+			if _, err := botSvc.ClaimTrial(owner.Id, 4343, "other-buyer"); err != nil {
+				test.Fatal(err)
+			}
+			inst.handleTrial(buyerID, buyerID, "buyer", lang)
+			select {
+			case message := <-messages:
+				if message.Text != t(lang, "trialAlreadyUsed") {
+					test.Fatalf("trial one-use restriction was bypassed: %q", message.Text)
+				}
+			default:
+				test.Fatal("repeat trial request did not respond")
+			}
+			assertDelivery(false)
+			var count int64
+			if err := db.Model(&model.ClientRecord{}).Where("owner_id = ?", owner.Id).Count(&count).Error; err != nil || count != 2 {
+				test.Fatalf("retry created another client: count=%d, error=%v", count, err)
+			}
+		})
+	}
+}

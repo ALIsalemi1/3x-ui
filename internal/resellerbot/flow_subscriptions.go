@@ -80,7 +80,7 @@ func subscriptionCard(sub *model.BotSubscription, lang string) (string, *telego.
 	stats, _ := botSvc.GetSubscriptionStats(sub.ClientEmail)
 	subURL, _ := botSvc.GetSubscriptionConfigs(sub.ClientEmail)
 
-	text := t(lang, "subStatus", clientStatusLabel(lang, stats)) + "\n" + t(lang, "subUsername", sub.ClientEmail)
+	text := t(lang, "subStatus", clientStatusLabel(lang, stats)) + "\n" + t(lang, "subUsername", html.EscapeString(sub.ClientEmail))
 	if stats != nil {
 		used := common.FormatTraffic(stats.Up + stats.Down)
 		remaining := t(lang, "unlimited")
@@ -91,7 +91,7 @@ func subscriptionCard(sub *model.BotSubscription, lang string) (string, *telego.
 			"\n" + t(lang, "subRemaining", timeLeftLabel(stats.ExpiryTime, lang))
 	}
 	if subURL != "" {
-		text += "\n\n" + t(lang, "subLink", subURL)
+		text += "\n\n" + t(lang, "subLink", html.EscapeString(subURL))
 	}
 
 	autoLabel := "autoRenewOff"
@@ -128,7 +128,11 @@ func (inst *botInstance) handleGetConfigs(chatID int64, subIDStr, lang string) {
 		inst.send(chatID, t(lang, "error"))
 		return
 	}
-	links, err := botSvc.GetClientConfigLinks(sub.ClientEmail)
+	inst.sendClientConfigs(chatID, sub.ClientEmail, lang)
+}
+
+func (inst *botInstance) sendClientConfigs(chatID int64, email, lang string) {
+	links, err := botSvc.GetClientConfigLinks(email)
 	if err != nil || len(links) == 0 {
 		inst.send(chatID, t(lang, "error"))
 		return
@@ -136,6 +140,38 @@ func (inst *botInstance) handleGetConfigs(chatID int64, subIDStr, lang string) {
 	for _, link := range links {
 		inst.send(chatID, "<code>"+html.EscapeString(link)+"</code>")
 	}
+}
+
+func (inst *botInstance) sendTrialDelivery(chatID int64, email, lang string) {
+	if subscription, err := botSvc.GetSubscriptionByEmail(inst.ownerId, email); err == nil {
+		text, keyboard := subscriptionCard(subscription, lang)
+		inst.send(chatID, t(lang, "trialActivated")+"\n\n"+text, keyboard)
+	} else {
+		text := t(lang, "trialActivated") + "\n" + t(lang, "subUsername", html.EscapeString(email))
+		if link, err := botSvc.GetSubscriptionConfigs(email); err == nil && link != "" {
+			text += "\n\n" + t(lang, "subLink", html.EscapeString(link))
+		}
+		inst.send(chatID, text)
+	}
+	inst.sendClientConfigs(chatID, email, lang)
+}
+
+// Recover delivery for customers whose one-time trial was created before
+// automatic link delivery existed. Resend only their own saved trial.
+func (inst *botInstance) resendTrial(chatID, buyerTgID int64, buyerUsername, lang string) {
+	customer, err := botSvc.GetOrCreateCustomer(inst.ownerId, buyerTgID, buyerUsername)
+	if err == nil {
+		if subscriptions, err := botSvc.ListSubscriptions(inst.ownerId, customer.Id); err == nil {
+			for _, subscription := range subscriptions {
+				if plan, err := botSvc.GetPlan(inst.ownerId, subscription.PlanId); err == nil && plan.IsTrial {
+					inst.sendSubscriptionDetail(chatID, subscription.Id, lang)
+					inst.sendClientConfigs(chatID, subscription.ClientEmail, lang)
+					return
+				}
+			}
+		}
+	}
+	inst.sendSubscriptionList(chatID, buyerTgID, buyerUsername, lang)
 }
 
 func (inst *botInstance) handleRevokePrompt(chatID int64, subIDStr, lang string) {

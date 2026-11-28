@@ -61,7 +61,7 @@ jobs:
 
       - name: Test bot presentation and plan selection
         if: matrix.platform == 'amd64'
-        run: go test ./internal/resellerbot ./internal/web/service/panel -run 'Test(Plan|Shop|BotPresentation|Banner)' -count=1
+        run: go test ./internal/resellerbot ./internal/web/service/panel -run 'Test(Plan|Shop|BotPresentation|Banner|Trial)' -count=1
 
       - name: Build 3X-UI
         run: |

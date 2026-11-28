@@ -150,12 +150,13 @@ func (inst *botInstance) handleTrial(chatID, buyerTgID int64, buyerUsername, lan
 	if err != nil {
 		if err.Error() == "trial already used" {
 			inst.send(chatID, t(lang, "trialAlreadyUsed"))
+			inst.resendTrial(chatID, buyerTgID, buyerUsername, lang)
 			return
 		}
 		inst.send(chatID, t(lang, "noTrialPlan"))
 		return
 	}
-	inst.send(chatID, t(lang, "orderApproved", email))
+	inst.sendTrialDelivery(chatID, email, lang)
 }
 
 // sendInvoiceCard renders an order as the multi-field invoice message the
