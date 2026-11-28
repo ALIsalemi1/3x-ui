@@ -26,7 +26,7 @@ func (inst *botInstance) notifyBuyerApproved(order *model.BotOrder, email string
 		return
 	}
 	text, kb := subscriptionCard(sub, lang)
-	inst.send(order.BuyerTgId, t(lang, "subscriptionActivated")+"\n\n"+text, kb)
+	inst.sendSubscriptionCard(order.BuyerTgId, email, t(lang, "subscriptionActivated")+"\n\n"+text, kb)
 }
 
 func (inst *botInstance) notifyBuyerRejected(order *model.BotOrder) {

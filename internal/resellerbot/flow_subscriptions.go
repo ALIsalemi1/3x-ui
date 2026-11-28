@@ -1,6 +1,7 @@
 package resellerbot
 
 import (
+	"context"
 	"html"
 	"strconv"
 	"time"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/mymmrac/telego"
 	tu "github.com/mymmrac/telego/telegoutil"
+	"github.com/skip2/go-qrcode"
 )
 
 // timeLeftLabel renders remaining time as "Xd Xh" ("∞" unlimited, "0" past
@@ -115,7 +117,7 @@ func (inst *botInstance) sendSubscriptionDetail(chatID int64, subID int, lang st
 		return
 	}
 	text, kb := subscriptionCard(sub, lang)
-	inst.send(chatID, text, kb)
+	inst.sendSubscriptionCard(chatID, sub.ClientEmail, text, kb)
 }
 
 func (inst *botInstance) handleGetConfigs(chatID int64, subIDStr, lang string) {
@@ -132,28 +134,46 @@ func (inst *botInstance) handleGetConfigs(chatID int64, subIDStr, lang string) {
 }
 
 func (inst *botInstance) sendClientConfigs(chatID int64, email, lang string) {
-	links, err := botSvc.GetClientConfigLinks(email)
-	if err != nil || len(links) == 0 {
+	link, err := botSvc.GetSubscriptionConfigs(email)
+	if err != nil || link == "" {
 		inst.send(chatID, t(lang, "error"))
 		return
 	}
-	for _, link := range links {
-		inst.send(chatID, "<code>"+html.EscapeString(link)+"</code>")
+	inst.sendSubscriptionCard(chatID, email, t(lang, "subLink", html.EscapeString(link)), nil)
+}
+
+// Generate each customer's QR locally; never cache private QR images under a
+// shared Telegram file ID or send the subscription URL to a QR service.
+func (inst *botInstance) sendSubscriptionCard(chatID int64, email, text string, markup telego.ReplyMarkup) {
+	link, err := botSvc.GetSubscriptionConfigs(email)
+	if err != nil || link == "" {
+		inst.send(chatID, text, markup)
+		return
+	}
+	png, err := qrcode.Encode(link, qrcode.Medium, 512)
+	if err != nil {
+		inst.send(chatID, text, markup)
+		return
+	}
+	params, separate := bannerPhotoParams(chatID, "subscription-qr.png", png, text, markup)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if _, err := inst.bot.SendPhoto(ctx, params); err != nil || separate {
+		inst.send(chatID, text, markup)
 	}
 }
 
 func (inst *botInstance) sendTrialDelivery(chatID int64, email, lang string) {
 	if subscription, err := botSvc.GetSubscriptionByEmail(inst.ownerId, email); err == nil {
 		text, keyboard := subscriptionCard(subscription, lang)
-		inst.send(chatID, t(lang, "trialActivated")+"\n\n"+text, keyboard)
+		inst.sendSubscriptionCard(chatID, email, t(lang, "trialActivated")+"\n\n"+text, keyboard)
 	} else {
 		text := t(lang, "trialActivated") + "\n" + t(lang, "subUsername", html.EscapeString(email))
 		if link, err := botSvc.GetSubscriptionConfigs(email); err == nil && link != "" {
 			text += "\n\n" + t(lang, "subLink", html.EscapeString(link))
 		}
-		inst.send(chatID, text)
+		inst.sendSubscriptionCard(chatID, email, text, nil)
 	}
-	inst.sendClientConfigs(chatID, email, lang)
 }
 
 // Recover delivery for customers whose one-time trial was created before
@@ -165,7 +185,6 @@ func (inst *botInstance) resendTrial(chatID, buyerTgID int64, buyerUsername, lan
 			for _, subscription := range subscriptions {
 				if plan, err := botSvc.GetPlan(inst.ownerId, subscription.PlanId); err == nil && plan.IsTrial {
 					inst.sendSubscriptionDetail(chatID, subscription.Id, lang)
-					inst.sendClientConfigs(chatID, subscription.ClientEmail, lang)
 					return
 				}
 			}

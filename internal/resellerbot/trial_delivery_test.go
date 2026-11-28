@@ -1,7 +1,11 @@
 package resellerbot
 
 import (
+	"bytes"
 	"encoding/json"
+	"image"
+	_ "image/png"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -45,11 +49,29 @@ func TestTrialDeliveryAndRecovery(test *testing.T) {
 			type sentMessage struct {
 				Text        string          `json:"text"`
 				ReplyMarkup json.RawMessage `json:"reply_markup"`
+				Photo       []byte
 			}
 			messages := make(chan sentMessage, 16)
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				var message sentMessage
-				if err := json.NewDecoder(r.Body).Decode(&message); err != nil {
+				if strings.HasSuffix(r.URL.Path, "/sendPhoto") {
+					if err := r.ParseMultipartForm(2 << 20); err != nil {
+						test.Error(err)
+						w.WriteHeader(http.StatusBadRequest)
+						return
+					}
+					defer r.MultipartForm.RemoveAll()
+					message.Text = r.FormValue("caption")
+					message.ReplyMarkup = json.RawMessage(r.FormValue("reply_markup"))
+					for _, files := range r.MultipartForm.File {
+						for _, file := range files {
+							reader, err := file.Open()
+							if err != nil { test.Error(err); continue }
+							message.Photo, _ = io.ReadAll(reader)
+							reader.Close()
+						}
+					}
+				} else if err := json.NewDecoder(r.Body).Decode(&message); err != nil {
 					w.WriteHeader(http.StatusBadRequest)
 					return
 				}
@@ -80,16 +102,17 @@ func TestTrialDeliveryAndRecovery(test *testing.T) {
 					if strings.Contains(card.Text, t(lang, "trialActivated")) != activated || !strings.Contains(card.Text, "https://sub.example/sub/"+client.SubID) || !strings.Contains(string(card.ReplyMarkup), "sub:configs:"+strconv.Itoa(subscription.Id)) {
 						test.Fatalf("trial delivery lacks subscription link or buttons: %+v", card)
 					}
+					config, _, err := image.DecodeConfig(bytes.NewReader(card.Photo))
+					if err != nil || config.Width != 512 || config.Height != 512 || strings.Contains(card.Text, "vless://") {
+						test.Fatalf("delivery must contain a QR image and only the subscription URL: %+v, %v", config, err)
+					}
 				default:
 					test.Fatal("trial created but subscription card was not sent")
 				}
 				select {
 				case config := <-messages:
-					if !strings.Contains(config.Text, "vless://"+client.UUID+"@203.0.113.5:443") {
-						test.Fatalf("trial connection link was not sent: %q", config.Text)
-					}
+					test.Fatalf("unexpected extra/direct connection message: %q", config.Text)
 				default:
-					test.Fatal("trial connection link was not sent automatically")
 				}
 			}
 			assertDelivery(true)

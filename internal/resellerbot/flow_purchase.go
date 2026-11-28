@@ -365,7 +365,7 @@ func (inst *botInstance) handlePayFromWallet(chatID int64, orderIDStr, lang stri
 		return
 	}
 	text, kb := subscriptionCard(sub, lang)
-	inst.send(chatID, t(lang, "subscriptionActivated")+"\n\n"+text, kb)
+	inst.sendSubscriptionCard(chatID, email, t(lang, "subscriptionActivated")+"\n\n"+text, kb)
 }
 
 func (inst *botInstance) handleProofMessage(message telego.Message, orderIDStr, lang string) {
