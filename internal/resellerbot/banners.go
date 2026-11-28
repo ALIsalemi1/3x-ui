@@ -14,6 +14,43 @@ import (
 //go:embed assets/welcome.png
 var welcomeBanner []byte
 
+//go:embed assets/welcome.mp4
+var welcomeAnimation []byte
+
+func (inst *botInstance) sendWelcome(chatID int64, text string, markup telego.ReplyMarkup) {
+	const filename = "welcome.mp4"
+	params := &telego.SendAnimationParams{
+		ChatID: tu.ID(chatID),
+		Animation: telego.InputFile{File: bannerReader{Reader: bytes.NewReader(welcomeAnimation), filename: filename}},
+	}
+	separateText := utf8.RuneCountInString(text) > 1024
+	if !separateText {
+		params.Caption, params.ParseMode, params.ReplyMarkup = text, "HTML", markup
+	}
+	upload := params.Animation
+	if cached, ok := inst.bannerFiles.Load(filename); ok {
+		params.Animation = telego.InputFile{FileID: cached.(string)}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	message, err := inst.bot.SendAnimation(ctx, params)
+	if err != nil && params.Animation.FileID != "" {
+		inst.bannerFiles.Delete(filename)
+		params.Animation = upload
+		message, err = inst.bot.SendAnimation(ctx, params)
+	}
+	if err != nil {
+		inst.sendBanner(chatID, "welcome.png", welcomeBanner, text, markup)
+		return
+	}
+	if message != nil && message.Animation != nil {
+		inst.bannerFiles.Store(filename, message.Animation.FileID)
+	}
+	if separateText {
+		inst.send(chatID, text, markup)
+	}
+}
+
 //go:embed assets/germany.png
 var germanyBanner []byte
 
