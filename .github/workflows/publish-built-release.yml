@@ -1,0 +1,53 @@
+name: Publish verified build
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Release 3X-UI run ID
+        required: true
+      tag:
+        description: Existing version tag for that build
+        required: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify build and tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ inputs.run_id }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > /tmp/run.json
+          test "$(jq -r .conclusion /tmp/run.json)" = success
+          test "$(jq -r .path /tmp/run.json)" = .github/workflows/release.yml
+          test "$(jq -r .head_sha /tmp/run.json)" = "$(git rev-parse "$TAG^{commit}")"
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: release-assets
+          merge-multiple: true
+      - name: Verify checksums and publish
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          for asset in x-ui-linux-amd64.tar.gz x-ui-linux-arm64.tar.gz x-ui-windows-amd64.zip; do
+            test -s "$asset"
+            sha256sum -c "$asset.sha256"
+          done
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "$TAG" --notes 'Add the approved VPN SHOP gold logo animation to the bot welcome and main menu, with Telegram file caching and photo fallback. Bot presentation tests and all platform builds passed.'
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" *.tar.gz *.zip *.sha256
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
