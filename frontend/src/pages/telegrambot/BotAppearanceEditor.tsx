@@ -88,11 +88,7 @@ export default function BotAppearanceEditor({
     p.labels[`${language}:${action}`]?.trim() || fallbackLabels[language][action];
   const buttonStyle = (key: string) =>
     p.buttonStyles[key] ??
-    (key === 'plans:back'
-      ? 'default'
-      : key === 'buy' || key === 'trial' || key.startsWith('plan:')
-        ? 'success'
-        : 'primary');
+    (key === 'buy' || key === 'trial' || key.startsWith('plan:') ? 'success' : 'primary');
   const previewStyle = (key: string) => {
     const colors: Record<string, string> = {
       primary: '#2481cc',

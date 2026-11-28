@@ -135,7 +135,7 @@ func (inst *botInstance) sendHelpText(chatID int64, lang string, cfg *model.BotC
 		text = shopMenuLabel(lang, action, cfg)
 	}
 	if link != "" {
-		inst.send(chatID, text, tu.InlineKeyboard(tu.InlineKeyboardRow(tu.InlineKeyboardButton(shopMenuLabel(lang, action, cfg)).WithURL(link))))
+		inst.send(chatID, text, tu.InlineKeyboard(tu.InlineKeyboardRow(tu.InlineKeyboardButton(shopMenuLabel(lang, action, cfg)).WithStyle(shopButtonStyle(action, cfg)).WithURL(link))))
 	} else {
 		inst.send(chatID, text)
 	}

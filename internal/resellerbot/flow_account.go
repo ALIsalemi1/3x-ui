@@ -35,12 +35,12 @@ func (inst *botInstance) sendAccountCard(chatID, buyerTgID int64, buyerUsername,
 	var rows [][]telego.InlineKeyboardButton
 	cfg, _ := botSvc.GetConfig(inst.ownerId)
 	if cfg != nil && cfg.WalletEnabled {
-		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnTopup")).WithCallbackData("acct:topup")))
-		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnRedeem")).WithCallbackData("acct:redeem")))
+		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnTopup")).WithStyle("success").WithCallbackData("acct:topup")))
+		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnRedeem")).WithStyle("success").WithCallbackData("acct:redeem")))
 	}
-	rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, notifLabel)).WithCallbackData("acct:notif")))
+	rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, notifLabel)).WithStyle("primary").WithCallbackData("acct:notif")))
 	if cfg != nil && cfg.ReferralEnabled {
-		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnReferral")).WithCallbackData("acct:referral")))
+		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnReferral")).WithStyle("primary").WithCallbackData("acct:referral")))
 	}
 	inst.send(chatID, text, tu.InlineKeyboard(rows...))
 }

@@ -63,7 +63,7 @@ func TestPlanTableEmptyAndDefaultColors(test *testing.T) {
 		test.Fatal("an empty sale list should retain the no-plans message")
 	}
 	kb := planListKeyboard([]model.BotPlan{{Id: 1, Enabled: true, TrafficGB: 5, DurationDays: 30}}, langFA, nil)
-	if kb.InlineKeyboard[0][0].Style != "primary" || kb.InlineKeyboard[1][0].Style != "success" || kb.InlineKeyboard[2][0].Style != "" {
+	if kb.InlineKeyboard[0][0].Style != "primary" || kb.InlineKeyboard[1][0].Style != "success" || kb.InlineKeyboard[2][0].Style != "primary" {
 		test.Fatal("default header, plan or back color changed")
 	}
 	for amount, want := range map[int64]string{0: "0", 999: "999", 1000: "1,000", 1000000: "1,000,000"} {

@@ -15,8 +15,8 @@ import (
 // doesn't require falling back to /orders and the web panel for everything.
 func adminMenuKeyboard() *telego.ReplyKeyboardMarkup {
 	kb := tu.Keyboard(
-		tu.KeyboardRow(tu.KeyboardButton(t(langFA, "adminMenuOrders"))),
-		tu.KeyboardRow(tu.KeyboardButton(t(langFA, "adminMenuCustomers")), tu.KeyboardButton(t(langFA, "adminMenuStats"))),
+		tu.KeyboardRow(tu.KeyboardButton(t(langFA, "adminMenuOrders")).WithStyle("primary")),
+		tu.KeyboardRow(tu.KeyboardButton(t(langFA, "adminMenuCustomers")).WithStyle("primary"), tu.KeyboardButton(t(langFA, "adminMenuStats")).WithStyle("primary")),
 	)
 	kb.ResizeKeyboard = true
 	return kb

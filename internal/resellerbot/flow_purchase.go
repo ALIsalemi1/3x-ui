@@ -75,7 +75,7 @@ func (inst *botInstance) handleBuyPlan(chatID int64, planIDStr, lang string) {
 	}
 	inst.states.set(chatID, "awaiting_username:"+planIDStr)
 	inst.send(chatID, t(lang, "askUsername"), tu.InlineKeyboard(tu.InlineKeyboardRow(
-		tu.InlineKeyboardButton(t(lang, "usernameRandom")).WithCallbackData("email:random:"+planIDStr),
+		tu.InlineKeyboardButton(t(lang, "usernameRandom")).WithStyle("success").WithCallbackData("email:random:"+planIDStr),
 	)))
 }
 
@@ -207,11 +207,11 @@ func (inst *botInstance) sendInvoiceCard(chatID int64, orderID int, lang string)
 
 	var rows [][]telego.InlineKeyboardButton
 	if order.Status == model.BotOrderPendingPayment {
-		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnPay")).WithCallbackData("inv:pay:"+strconv.Itoa(order.Id))))
+		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnPay")).WithStyle("success").WithCallbackData("inv:pay:"+strconv.Itoa(order.Id))))
 		if order.DiscountCodeId == 0 && order.Kind != model.BotOrderKindTopup {
-			rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnApplyDiscount")).WithCallbackData("inv:disc:"+strconv.Itoa(order.Id))))
+			rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnApplyDiscount")).WithStyle("primary").WithCallbackData("inv:disc:"+strconv.Itoa(order.Id))))
 		}
-		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnCancel")).WithCallbackData("inv:cancel:"+strconv.Itoa(order.Id))))
+		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnCancel")).WithStyle("danger").WithCallbackData("inv:cancel:"+strconv.Itoa(order.Id))))
 	}
 	if len(rows) > 0 {
 		inst.send(chatID, text, tu.InlineKeyboard(rows...))
@@ -231,7 +231,7 @@ func (inst *botInstance) sendInvoiceList(chatID, buyerTgID int64, buyerUsername,
 	var rows [][]telego.InlineKeyboardButton
 	for _, o := range orders {
 		label := fmt.Sprintf("#%s - %s", o.PublicToken, statusLabel(lang, o.Status))
-		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(label).WithCallbackData("inv:view:"+strconv.Itoa(o.Id))))
+		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(label).WithStyle("primary").WithCallbackData("inv:view:"+strconv.Itoa(o.Id))))
 	}
 	inst.send(chatID, t(lang, "menuInvoices"), tu.InlineKeyboard(rows...))
 }
@@ -243,7 +243,7 @@ func (inst *botInstance) handleInvoiceDiscountPrompt(chatID int64, orderIDStr, l
 	}
 	inst.states.set(chatID, "awaiting_discount:"+orderIDStr)
 	inst.send(chatID, t(lang, "askDiscountCode"), tu.InlineKeyboard(tu.InlineKeyboardRow(
-		tu.InlineKeyboardButton(t(lang, "skipDiscount")).WithCallbackData("disc:skip:"+strconv.Itoa(orderID)),
+		tu.InlineKeyboardButton(t(lang, "skipDiscount")).WithStyle("primary").WithCallbackData("disc:skip:"+strconv.Itoa(orderID)),
 	)))
 }
 
@@ -294,7 +294,7 @@ func (inst *botInstance) handleInvoicePayStart(chatID int64, orderIDStr, lang st
 		if customer, cErr := botSvc.GetOrCreateCustomer(inst.ownerId, order.BuyerTgId, order.BuyerUsername); cErr == nil &&
 			customer.WalletBalanceToman >= order.FinalAmountToman {
 			rows = append(rows, tu.InlineKeyboardRow(
-				tu.InlineKeyboardButton(t(lang, "payWithWallet", strconv.FormatInt(customer.WalletBalanceToman, 10))).
+				tu.InlineKeyboardButton(t(lang, "payWithWallet", strconv.FormatInt(customer.WalletBalanceToman, 10))).WithStyle("success").
 					WithCallbackData("pmwallet:"+strconv.Itoa(order.Id)),
 			))
 		}
@@ -304,7 +304,7 @@ func (inst *botInstance) handleInvoicePayStart(chatID int64, orderIDStr, lang st
 			continue
 		}
 		rows = append(rows, tu.InlineKeyboardRow(
-			tu.InlineKeyboardButton(m.Label).WithCallbackData(fmt.Sprintf("pm:%d:%d", order.Id, m.Id)),
+			tu.InlineKeyboardButton(m.Label).WithStyle("success").WithCallbackData(fmt.Sprintf("pm:%d:%d", order.Id, m.Id)),
 		))
 	}
 	if len(rows) == 0 {

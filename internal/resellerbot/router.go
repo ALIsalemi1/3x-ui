@@ -81,8 +81,8 @@ func (inst *botInstance) sendOrderReviewCard(chatID int64, o model.BotOrder) {
 		summary += "\n" + t(langFA, "invoiceTxRef", o.TransactionRef)
 	}
 	markup := tu.InlineKeyboard(tu.InlineKeyboardRow(
-		tu.InlineKeyboardButton(t(langFA, "approve")).WithCallbackData("a:"+strconv.Itoa(o.Id)),
-		tu.InlineKeyboardButton(t(langFA, "reject")).WithCallbackData("r:"+strconv.Itoa(o.Id)),
+		tu.InlineKeyboardButton(t(langFA, "approve")).WithStyle("success").WithCallbackData("a:"+strconv.Itoa(o.Id)),
+		tu.InlineKeyboardButton(t(langFA, "reject")).WithStyle("danger").WithCallbackData("r:"+strconv.Itoa(o.Id)),
 	))
 	if o.ProofTgFileId != "" {
 		_, _ = inst.bot.SendPhoto(context.Background(), &telego.SendPhotoParams{

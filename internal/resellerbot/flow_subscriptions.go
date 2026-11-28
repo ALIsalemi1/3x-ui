@@ -55,7 +55,7 @@ func (inst *botInstance) sendSubscriptionList(chatID, buyerTgID int64, buyerUser
 		if plan, pErr := botSvc.GetPlan(inst.ownerId, sub.PlanId); pErr == nil {
 			label = plan.Name
 		}
-		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(label).WithCallbackData("sub:view:"+strconv.Itoa(sub.Id))))
+		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(label).WithStyle("primary").WithCallbackData("sub:view:"+strconv.Itoa(sub.Id))))
 	}
 	inst.send(chatID, t(lang, "menuSubs"), tu.InlineKeyboard(rows...))
 }
@@ -100,10 +100,10 @@ func subscriptionCard(sub *model.BotSubscription, lang string) (string, *telego.
 	}
 	idStr := strconv.Itoa(sub.Id)
 	rows := [][]telego.InlineKeyboardButton{
-		tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnGetConfigs")).WithCallbackData("sub:configs:" + idStr)),
-		tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnRevoke")).WithCallbackData("sub:revoke:" + idStr)),
-		tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnRenew")).WithCallbackData("sub:renew:" + idStr)),
-		tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, autoLabel)).WithCallbackData("sub:autorenew:" + idStr)),
+		tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnGetConfigs")).WithStyle("primary").WithCallbackData("sub:configs:" + idStr)),
+		tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnRevoke")).WithStyle("danger").WithCallbackData("sub:revoke:" + idStr)),
+		tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnRenew")).WithStyle("success").WithCallbackData("sub:renew:" + idStr)),
+		tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, autoLabel)).WithStyle("primary").WithCallbackData("sub:autorenew:" + idStr)),
 	}
 	return text, tu.InlineKeyboard(rows...)
 }
@@ -176,7 +176,7 @@ func (inst *botInstance) resendTrial(chatID, buyerTgID int64, buyerUsername, lan
 
 func (inst *botInstance) handleRevokePrompt(chatID int64, subIDStr, lang string) {
 	inst.send(chatID, t(lang, "revokeConfirm"), tu.InlineKeyboard(tu.InlineKeyboardRow(
-		tu.InlineKeyboardButton(t(lang, "btnRevoke")).WithCallbackData("sub:revokeconfirm:"+subIDStr),
+		tu.InlineKeyboardButton(t(lang, "btnRevoke")).WithStyle("danger").WithCallbackData("sub:revokeconfirm:"+subIDStr),
 	)))
 }
 
