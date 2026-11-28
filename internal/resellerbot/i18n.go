@@ -35,6 +35,12 @@ func t(lang, key string, args ...any) string {
 
 var catalog = map[string]map[string]string{
 	langFA: {
+		"planVolumeHeader":   "حجم ▱",
+		"planDurationHeader": "زمان 🕒",
+		"planPriceHeader":    "قیمت 💰",
+		"planDays":           "%d روز",
+		"planPrice":          "%s تومان",
+
 		"planOption":      "%s · %s / %d روز · %d تومان",
 		"money":           "%d تومان",
 		"daysHours":       "%d روز و %d ساعت",
@@ -162,6 +168,12 @@ var catalog = map[string]map[string]string{
 		"statsRevenue":          "💰 درآمد: %d تومان",
 	},
 	langEN: {
+		"planVolumeHeader":   "Volume ▱",
+		"planDurationHeader": "Duration 🕒",
+		"planPriceHeader":    "Price 💰",
+		"planDays":           "%d days",
+		"planPrice":          "%s Toman",
+
 		"planOption":      "%s · %s / %d days · %d Toman",
 		"money":           "%d Toman",
 		"daysHours":       "%dd %dh",

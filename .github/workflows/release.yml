@@ -59,6 +59,10 @@ jobs:
           npm run build
         working-directory: frontend
 
+      - name: Test bot presentation and plan selection
+        if: matrix.platform == 'amd64'
+        run: go test ./internal/resellerbot ./internal/web/service/panel -run 'Test(Plan|Shop|BotPresentation)' -count=1
+
       - name: Build 3X-UI
         run: |
           CURL_RETRY="--retry 5 --retry-all-errors --retry-delay 3"

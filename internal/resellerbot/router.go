@@ -108,6 +108,9 @@ func (inst *botInstance) handleCallback(_ *th.Context, query telego.CallbackQuer
 	if query.Message == nil {
 		return nil
 	}
+	if query.Data == "plans:header" {
+		return nil
+	}
 	chatID := query.Message.GetChat().ID
 	buyerID, buyerUsername := query.From.ID, query.From.Username
 	parts := strings.SplitN(query.Data, ":", 3)
@@ -117,6 +120,11 @@ func (inst *botInstance) handleCallback(_ *th.Context, query telego.CallbackQuer
 	lang := inst.customerLang(buyerID, buyerUsername)
 
 	switch parts[0] {
+	case "plans":
+		if parts[1] == "back" {
+			inst.states.clear(chatID)
+			inst.sendMainMenu(chatID, lang)
+		}
 	case "lang":
 		inst.handleSelectLanguage(chatID, buyerID, buyerUsername, parts[1])
 	case "buy":

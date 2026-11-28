@@ -34,7 +34,7 @@ func validateBotPresentation(p *model.BotPresentation) error {
 	}
 	valid := map[string]bool{"buy": true, "trial": true, "invoices": true, "subs": true, "account": true, "support": true, "tutorial": true}
 	for key, style := range p.ButtonStyles {
-		validKey := valid[key] || key == "lang:fa" || key == "lang:en"
+		validKey := valid[key] || key == "lang:fa" || key == "lang:en" || key == "plans:header" || key == "plans:back"
 		if id, ok := strings.CutPrefix(key, "plan:"); ok {
 			n, err := strconv.Atoi(id)
 			validKey = err == nil && n > 0 && strconv.Itoa(n) == id

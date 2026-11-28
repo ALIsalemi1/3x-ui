@@ -64,6 +64,9 @@ func shopButtonStyle(action string, cfg *model.BotConfig) string {
 	if action == "buy" || action == "trial" || strings.HasPrefix(action, "plan:") {
 		return "success"
 	}
+	if action == "plans:back" {
+		return ""
+	}
 	return "primary"
 }
 

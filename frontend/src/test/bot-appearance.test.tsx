@@ -11,7 +11,17 @@ function Editor() {
   return (
     <ThemeProvider>
       <BotAppearanceEditor
-        plans={[{ id: 12, name: 'Monthly plan', isTrial: false }]}
+        plans={[
+          {
+            id: 12,
+            name: 'Monthly plan',
+            isTrial: false,
+            enabled: true,
+            trafficGB: 10,
+            durationDays: 30,
+            priceToman: 50000,
+          },
+        ]}
         value={value}
         onChange={setValue}
         welcome={welcome}
@@ -61,4 +71,8 @@ test('individual button colors appear in preview and save payload', () => {
     'lang:fa': 'success',
     'plan:12': 'primary',
   });
+  const cells = container.querySelectorAll('.bot-plan-row span');
+  expect([...cells].map((cell) => cell.textContent)).toEqual(['10GB', '30 روز', '50,000 تومان']);
+  expect(cells).toHaveLength(3);
+  for (const cell of cells) expect(cell.getAttribute('style')).toContain('36, 129, 204');
 });

@@ -11,7 +11,7 @@ func TestBotPresentationPersistsWithoutReplacingTokenOrOtherOwners(t *testing.T)
 	setupBotTestDB(t)
 	svc := BotService{}
 	p := &model.BotPresentation{BrandName: "Salemi", WelcomeEN: "Welcome aboard", Announcement: "New plans", MenuLayout: "compact", DefaultLanguage: "en", SupportURL: "https://t.me/support", Labels: map[string]string{"en:buy": "Browse plans"}}
-	p.ButtonStyles = map[string]string{"buy": "danger", "subs": "default", "lang:en": "success", "plan:12": "primary"}
+	p.ButtonStyles = map[string]string{"buy": "danger", "subs": "default", "lang:en": "success", "plan:12": "primary", "plans:header": "danger", "plans:back": "default"}
 	if _, err := svc.SaveConfig(1, BotConfigInput{Token: "saved-token", Presentation: p}); err != nil {
 		t.Fatal(err)
 	}

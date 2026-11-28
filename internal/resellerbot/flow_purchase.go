@@ -8,7 +8,6 @@ import (
 	"unicode"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/jalali"
 
 	"github.com/mymmrac/telego"
@@ -62,19 +61,12 @@ func (inst *botInstance) sendPlanList(chatID int64, lang string) {
 		inst.send(chatID, t(lang, "error"))
 		return
 	}
-	var rows [][]telego.InlineKeyboardButton
-	for _, p := range plans {
-		if !p.Enabled || p.IsTrial {
-			continue
-		}
-		label := t(lang, "planOption", p.Name, common.FormatTraffic(p.TrafficGB*bytesPerGB), p.DurationDays, p.PriceToman)
-		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(label).WithStyle(shopButtonStyle("plan:"+strconv.Itoa(p.Id), cfg)).WithCallbackData("buy:"+strconv.Itoa(p.Id))))
-	}
-	if len(rows) == 0 {
+	markup := planListKeyboard(plans, lang, cfg)
+	if markup == nil {
 		inst.send(chatID, t(lang, "noPlans"))
 		return
 	}
-	inst.send(chatID, t(lang, "choosePlan"), tu.InlineKeyboard(rows...))
+	inst.send(chatID, t(lang, "choosePlan"), markup)
 }
 
 func (inst *botInstance) handleBuyPlan(chatID int64, planIDStr, lang string) {

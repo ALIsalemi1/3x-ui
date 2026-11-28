@@ -43,7 +43,15 @@ const fallbackLabels = {
 };
 
 interface Props {
-  plans?: { id: number; name: string; isTrial: boolean }[];
+  plans?: {
+    id: number;
+    name: string;
+    isTrial: boolean;
+    enabled: boolean;
+    trafficGB: number;
+    durationDays: number;
+    priceToman: number;
+  }[];
   value: BotPresentation;
   onChange: (value: BotPresentation) => void;
   welcome: string;
@@ -78,7 +86,11 @@ export default function BotAppearanceEditor({
     p.labels[`${language}:${action}`]?.trim() || fallbackLabels[language][action];
   const buttonStyle = (key: string) =>
     p.buttonStyles[key] ??
-    (key === 'buy' || key === 'trial' || key.startsWith('plan:') ? 'success' : 'primary');
+    (key === 'plans:back'
+      ? 'default'
+      : key === 'buy' || key === 'trial' || key.startsWith('plan:')
+        ? 'success'
+        : 'primary');
   const previewStyle = (key: string) => {
     const colors: Record<string, string> = {
       primary: '#2481cc',
@@ -247,6 +259,8 @@ export default function BotAppearanceEditor({
             {actions.map((action) => colorPicker(action, label(action)))}
             {colorPicker('lang:fa', 'فارسی 🇮🇷')}
             {colorPicker('lang:en', 'English 🇬🇧')}
+            {colorPicker('plans:header', t('pages.telegramBot.design.planHeaderColor'))}
+            {colorPicker('plans:back', t('pages.telegramBot.design.planBackColor'))}
             {plans
               .filter((plan) => !plan.isTrial)
               .map((plan) => colorPicker(`plan:${plan.id}`, plan.name))}
@@ -333,14 +347,46 @@ export default function BotAppearanceEditor({
               <span style={previewStyle('lang:fa')}>فارسی 🇮🇷</span>
               <span style={previewStyle('lang:en')}>English 🇬🇧</span>
             </div>
-            {plans
-              .filter((plan) => !plan.isTrial)
-              .map((plan) => (
-                <div className="bot-phone-menu-row" key={plan.id}>
-                  <span style={previewStyle(`plan:${plan.id}`)}>{plan.name}</span>
-                </div>
-              ))}
           </div>
+          {plans.some((plan) => !plan.isTrial && plan.enabled) && (
+            <div className="bot-phone-menu bot-plan-preview" dir="ltr">
+              <div className="bot-phone-menu-row">
+                {(language === 'fa'
+                  ? ['حجم ▱', 'زمان 🕒', 'قیمت 💰']
+                  : ['Volume ▱', 'Duration 🕒', 'Price 💰']
+                ).map((heading) => (
+                  <span key={heading} dir="auto" style={previewStyle('plans:header')}>
+                    {heading}
+                  </span>
+                ))}
+              </div>
+              {plans
+                .filter((plan) => !plan.isTrial && plan.enabled)
+                .map((plan) => (
+                  <div className="bot-phone-menu-row bot-plan-row" key={plan.id} title={plan.name}>
+                    <span dir="auto" style={previewStyle(`plan:${plan.id}`)}>
+                      {plan.trafficGB === 0
+                        ? language === 'fa'
+                          ? 'بدون محدودیت'
+                          : 'Unlimited'
+                        : `${plan.trafficGB}GB`}
+                    </span>
+                    <span dir="auto" style={previewStyle(`plan:${plan.id}`)}>
+                      {plan.durationDays} {language === 'fa' ? 'روز' : 'days'}
+                    </span>
+                    <span dir="auto" style={previewStyle(`plan:${plan.id}`)}>
+                      {new Intl.NumberFormat('en-US').format(plan.priceToman)}{' '}
+                      {language === 'fa' ? 'تومان' : 'Toman'}
+                    </span>
+                  </div>
+                ))}
+              <div className="bot-phone-menu-row">
+                <span dir="auto" style={previewStyle('plans:back')}>
+                  {language === 'fa' ? '↩️ بازگشت' : '↩️ Back'}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
         <p className="bot-field-help">{t('pages.telegramBot.design.previewHelp')}</p>
       </aside>
