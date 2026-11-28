@@ -278,6 +278,12 @@
 .bot-plan-preview {
   border-top: 1px solid var(--ant-color-border-secondary);
 }
+.bot-banner-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
 .bot-phone-menu-row > span {
   display: grid;
   place-items: center;

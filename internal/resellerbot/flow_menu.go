@@ -52,7 +52,7 @@ func (inst *botInstance) handleStart(_ *th.Context, message telego.Message) erro
 			inst.sendMainMenu(message.Chat.ID, cfg.Presentation.DefaultLanguage)
 			return nil
 		}
-		inst.send(message.Chat.ID, t(langFA, "chooseLanguage")+"\n"+t(langEN, "chooseLanguage"), languageKeyboard(cfg))
+		inst.sendBanner(message.Chat.ID, "welcome.png", welcomeBanner, t(langFA, "chooseLanguage")+"\n"+t(langEN, "chooseLanguage"), languageKeyboard(cfg))
 		return nil
 	}
 	inst.sendMainMenu(message.Chat.ID, customer.Language)
@@ -61,7 +61,7 @@ func (inst *botInstance) handleStart(_ *th.Context, message telego.Message) erro
 
 func (inst *botInstance) sendMainMenu(chatID int64, lang string) {
 	cfg, _ := configFor(inst.ownerId)
-	inst.send(chatID, shopWelcome(lang, cfg), shopMenuKeyboard(lang, cfg))
+	inst.sendBanner(chatID, "welcome.png", welcomeBanner, shopWelcome(lang, cfg), shopMenuKeyboard(lang, cfg))
 }
 
 func (inst *botInstance) handleSelectLanguage(chatID, buyerTgID int64, buyerUsername, lang string) {

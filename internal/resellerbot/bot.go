@@ -43,6 +43,8 @@ func (s *chatStateStore) clear(chatID int64) {
 }
 
 type botInstance struct {
+	bannerFiles sync.Map
+
 	ownerId int
 	token   string
 	bot     *telego.Bot

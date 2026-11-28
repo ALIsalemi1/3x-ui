@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { CheckOutlined, RobotOutlined } from '@ant-design/icons';
 import type { BotPresentation } from '@/generated/types';
 import { PANEL_ACCENTS, useTheme } from '@/hooks/useTheme';
+import welcomeBanner from '../../../../internal/resellerbot/assets/welcome.png';
+import germanyBanner from '../../../../internal/resellerbot/assets/germany.png';
 
 export const emptyPresentation: BotPresentation = {
   brandName: '',
@@ -319,6 +321,7 @@ export default function BotAppearanceEditor({
           </div>
           <div className="bot-chat">
             <div className="bot-chat-bubble">
+              <img className="bot-banner-preview" src={welcomeBanner} alt="VPN شاپ" />
               {p.brandName && <strong>{p.brandName}</strong>}
               <p>
                 {(language === 'en' ? p.welcomeEN : welcome) ||
@@ -350,6 +353,11 @@ export default function BotAppearanceEditor({
           </div>
           {plans.some((plan) => !plan.isTrial && plan.enabled) && (
             <div className="bot-phone-menu bot-plan-preview" dir="ltr">
+              <img
+                className="bot-banner-preview"
+                src={germanyBanner}
+                alt={language === 'fa' ? 'آلمان' : 'Germany'}
+              />
               <div className="bot-phone-menu-row">
                 {(language === 'fa'
                   ? ['حجم ▱', 'زمان 🕒', 'قیمت 💰']

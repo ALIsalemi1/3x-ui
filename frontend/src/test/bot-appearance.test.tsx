@@ -42,6 +42,8 @@ test('shop identity and translated menu edits appear in preview and save payload
   });
   fireEvent.change(container.querySelector('#bot-label-buy')!, { target: { value: 'خرید سریع' } });
   expect(container.querySelector('.bot-phone-header strong')?.textContent).toBe('Salemi shop');
+  expect(container.querySelector('.bot-chat img')?.getAttribute('alt')).toBe('VPN شاپ');
+  expect(container.querySelector('.bot-plan-preview img')?.getAttribute('alt')).toBe('آلمان');
   expect(container.querySelector('.bot-phone-menu')?.textContent).toContain('خرید سریع');
   fireEvent.click(container.querySelector('.bot-save-bar button')!);
   const saved = JSON.parse(screen.getByTestId('saved').textContent!);
