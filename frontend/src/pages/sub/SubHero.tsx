@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Progress, Tag, theme } from 'antd';
 
 import { IntlUtil } from '@/utils';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { CalendarKind } from '@/utils';
 import { usagePercent } from './subPageModel';
 import type { SubStatus } from './subPageModel';
@@ -54,6 +55,7 @@ export default function SubHero({
 }: SubHeroProps) {
   const { t } = useTranslation();
   const { token } = theme.useToken();
+  const { isMobile } = useMediaQuery(720);
 
   const hasQuota = totalByte > 0;
   const healthy = status === 'active' || status === 'unlimited';
@@ -93,7 +95,8 @@ export default function SubHero({
         className="sub-ring"
         percent={pct}
         status="normal"
-        size={156}
+        size={isMobile ? 120 : 188}
+        strokeWidth={4}
         strokeColor={ringColor}
         format={() => (
           <span className="sub-ring-center">
@@ -113,15 +116,15 @@ export default function SubHero({
         <div className="sub-muted">
           {hasQuota ? t('subscription.ofTotal', { total }) : t('subscription.unlimited')}
         </div>
-        <dl className="sub-stats">
-          {stats.map((stat) => (
-            <div key={stat.key} className="sub-stat">
-              <dt className="sub-label">{stat.label}</dt>
-              <dd className="sub-stat-value">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
+      <dl className="sub-stats">
+        {stats.map((stat) => (
+          <div key={stat.key} className="sub-stat">
+            <dt className="sub-label">{stat.label}</dt>
+            <dd className="sub-stat-value">{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }

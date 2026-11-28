@@ -6,7 +6,7 @@ import {
   MoonOutlined,
   SunOutlined,
   TranslationOutlined,
-  WifiOutlined,
+  SafetyCertificateOutlined,
 } from '@ant-design/icons';
 
 import { LanguageManager } from '@/utils';
@@ -60,14 +60,14 @@ export default function SubHeader({ title, sId, email, lang, onLangChange }: Sub
     <header className="sub-header">
       <div className="sub-brand">
         <span className="sub-brand-mark" aria-hidden="true">
-          {initial ?? <WifiOutlined />}
+          {initial ?? <SafetyCertificateOutlined />}
         </span>
         <div className="sub-brand-text">
           <div className="sub-brand-title" dir="auto">
-            {title || t('subscription.title')}
+            {title || 'VPN SHOP'}
           </div>
           <div className="sub-brand-id">
-            <bdi>{email ? `${sId} - ${email}` : sId}</bdi>
+            <bdi title={sId}>{email || `•••• ${sId.slice(-8)}`}</bdi>
           </div>
         </div>
       </div>

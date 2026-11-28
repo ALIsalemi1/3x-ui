@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Card, ConfigProvider, Layout, Tabs, message } from 'antd';
+import { Alert, Button, Card, ConfigProvider, Layout, Tabs, message } from 'antd';
 import type { TabsProps } from 'antd';
 import {
   AppstoreOutlined,
   ClockCircleOutlined,
+  CopyOutlined,
   CustomerServiceOutlined,
   LinkOutlined,
   UnorderedListOutlined,
@@ -18,6 +19,7 @@ import SubConfigsTab from './SubConfigsTab';
 import SubHeader from './SubHeader';
 import SubHero from './SubHero';
 import SubLinksTab from './SubLinksTab';
+import SubQrButton from './SubQrButton';
 import { buildSubApps, daysUntil, detectPlatform, resolveSubStatus } from './subPageModel';
 import './SubPage.css';
 
@@ -134,10 +136,30 @@ export default function SubPage() {
     .join(' ');
 
   return (
-    <ConfigProvider theme={antdThemeConfig} direction={direction}>
+    <ConfigProvider
+      theme={{
+        ...antdThemeConfig,
+        token: {
+          ...antdThemeConfig.token,
+          colorPrimary: isDark ? '#d8b878' : '#876328',
+          colorInfo: isDark ? '#d8b878' : '#876328',
+        },
+      }}
+      direction={direction}
+    >
       {messageContextHolder}
       <Layout className={pageClass} dir={direction}>
         <Layout.Content className="sub-content">
+          <div className="sub-masthead" dir="ltr">
+            <span className="sub-monogram" aria-hidden="true">
+              V
+            </span>
+            <span>
+              VPN SHOP
+              <span className="sub-masthead-divider" />
+              PRIVATE ACCESS
+            </span>
+          </div>
           <Card className="sub-card">
             <SubHeader
               title={subTitle}
@@ -148,6 +170,19 @@ export default function SubPage() {
             />
             {announce && <Alert type="info" showIcon title={announce} className="sub-announce" />}
             <SubHero {...heroData} lang={lang} />
+            {subUrl && (
+              <div className="sub-quick-actions">
+                <Button
+                  type="primary"
+                  size="large"
+                  icon={<CopyOutlined />}
+                  onClick={() => copy(subUrl)}
+                >
+                  {t('copy')} · {t('subscription.tabLinks')}
+                </Button>
+                <SubQrButton value={subUrl} label={subTitle || 'VPN SHOP'} onCopy={copy} />
+              </div>
+            )}
             {tabs.length > 0 && <Tabs className="sub-tabs" tabBarGutter={24} items={tabs} />}
             {(updateHours > 0 || subSupportUrl) && (
               <footer className="sub-footer">
