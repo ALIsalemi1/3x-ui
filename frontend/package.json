@@ -107,7 +107,10 @@
       "argparse": "^2.0.1"
     },
     "follow-redirects": "^1.16.3",
-    "minimatch": "^11.0.9"
+    "minimatch": "^11.0.9",
+    "@joshwooding/vite-plugin-react-docgen-typescript": {
+      "glob": "^14.0.6"
+    }
   },
   "allowScripts": {
     "@scarf/scarf": false,
