@@ -17,6 +17,7 @@ func adminMenuKeyboard() *telego.ReplyKeyboardMarkup {
 	kb := tu.Keyboard(
 		tu.KeyboardRow(tu.KeyboardButton(t(langFA, "adminMenuOrders")).WithStyle("primary")),
 		tu.KeyboardRow(tu.KeyboardButton(t(langFA, "adminMenuCustomers")).WithStyle("primary"), tu.KeyboardButton(t(langFA, "adminMenuStats")).WithStyle("primary")),
+		tu.KeyboardRow(tu.KeyboardButton("📢 پیام همگانی").WithStyle("success"), tu.KeyboardButton("✉️ پیام به کاربر").WithStyle("primary")),
 	)
 	kb.ResizeKeyboard = true
 	return kb
@@ -39,6 +40,9 @@ func adminMenuAction(text string) string {
 }
 
 func (inst *botInstance) handleAdminMenuText(message telego.Message) {
+	if inst.handleAdminMessaging(message) {
+		return
+	}
 	switch adminMenuAction(message.Text) {
 	case "orders":
 		inst.sendPendingOrders(message.Chat.ID)

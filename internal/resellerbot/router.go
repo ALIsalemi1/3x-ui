@@ -112,6 +112,12 @@ func (inst *botInstance) handleCallback(_ *th.Context, query telego.CallbackQuer
 		return nil
 	}
 	chatID := query.Message.GetChat().ID
+	if strings.HasPrefix(query.Data, "mail:") {
+		if query.From.ID == chatID && isOwnerChat(inst.ownerId, chatID) {
+			inst.handleAdminMessageCallback(chatID, query.Data)
+		}
+		return nil
+	}
 	buyerID, buyerUsername := query.From.ID, query.From.Username
 	parts := strings.SplitN(query.Data, ":", 3)
 	if len(parts) < 2 {
@@ -240,6 +246,10 @@ func (inst *botInstance) handleReject(chatID int64, orderIDStr string) {
 // the persistent main-menu button text when there's no state in progress.
 func (inst *botInstance) handleMessage(_ *th.Context, message telego.Message) error {
 	if message.From == nil {
+		return nil
+	}
+	if message.From.ID == message.Chat.ID && isOwnerChat(inst.ownerId, message.Chat.ID) {
+		inst.handleAdminMenuText(message)
 		return nil
 	}
 	lang := inst.customerLang(message.From.ID, message.From.Username)

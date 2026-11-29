@@ -44,6 +44,11 @@ func (s *chatStateStore) clear(chatID int64) {
 
 type botInstance struct {
 	bannerFiles sync.Map
+	mailMu      sync.Mutex
+	mailDraft   *adminMessageDraft
+	mailCancel  context.CancelFunc
+	mailToken   string
+	ctx         context.Context
 
 	ownerId int
 	token   string
@@ -68,6 +73,7 @@ func startBotInstance(ownerId int, token string) (*botInstance, error) {
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
+	inst.ctx = ctx
 	inst.cancel = cancel
 
 	updates, err := bot.UpdatesViaLongPolling(ctx, &telego.GetUpdatesParams{Timeout: 20})

@@ -28,6 +28,9 @@ func (inst *botInstance) handleStart(_ *th.Context, message telego.Message) erro
 	}
 	inst.states.clear(message.Chat.ID)
 	if isOwnerChat(inst.ownerId, message.Chat.ID) {
+		inst.mailMu.Lock()
+		inst.mailDraft = nil
+		inst.mailMu.Unlock()
 		inst.sendAdminMenu(message.Chat.ID)
 		return nil
 	}
