@@ -2084,6 +2084,12 @@
           "brandName": {
             "type": "string"
           },
+          "buttonStyles": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "defaultLanguage": {
             "type": "string"
           },
@@ -2118,6 +2124,7 @@
         "required": [
           "announcement",
           "brandName",
+          "buttonStyles",
           "defaultLanguage",
           "hideSupport",
           "hideTrial",
@@ -16974,7 +16981,7 @@
                   },
                   "presentation": {
                     "type": "object",
-                    "description": "BotPresentation: brandName (80 chars), welcomeEN (2000), announcement (600), defaultLanguage (auto/fa/en), menuLayout (spacious/compact), hideTrial/hideSupport/hideTutorial, supportURL/tutorialURL (https), labels keyed by fa:buy or en:buy etc. Text is rendered literally in Telegram."
+                    "description": "BotPresentation: brandName (80 chars), welcomeEN (2000), announcement (600), defaultLanguage (auto/fa/en), menuLayout (spacious/compact), hideTrial/hideSupport/hideTutorial, supportURL/tutorialURL (https), labels keyed by fa:buy or en:buy etc.; buttonStyles keyed by menu action, lang:fa, lang:en or plan:ID, with default/primary/success/danger values. Text is rendered literally in Telegram."
                   },
                   "walletEnabled": {
                     "type": "boolean",

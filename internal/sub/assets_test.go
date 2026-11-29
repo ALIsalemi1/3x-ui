@@ -17,8 +17,8 @@ func TestSubscriptionAssetsCompressionAndCaching(t *testing.T) {
 	payload := []byte(strings.Repeat("const subscription = 'test';\n", 6000))
 	engine := gin.New()
 	mountSubscriptionAssets(engine, "/subscription/", http.FS(fstest.MapFS{
-		"subpage-abc12345.js": &fstest.MapFile{Data: payload},
-		"plain.css": &fstest.MapFile{Data: []byte("body{}")},
+		"subpage-abc12345.js": {Data: payload},
+		"plain.css":          {Data: []byte("body{}")},
 	}))
 	engine.GET("/subscription/client", func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")

@@ -105,7 +105,9 @@
     },
     "remarkable": {
       "argparse": "^2.0.1"
-    }
+    },
+    "follow-redirects": "^1.16.3",
+    "minimatch": "^11.0.9"
   },
   "allowScripts": {
     "@scarf/scarf": false,

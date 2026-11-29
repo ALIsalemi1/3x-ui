@@ -30,7 +30,7 @@ func (r bannerReader) Name() string { return r.filename }
 
 func bannerPhotoParams(chatID int64, filename string, data []byte, text string, markup telego.ReplyMarkup) (*telego.SendPhotoParams, bool) {
 	params := &telego.SendPhotoParams{
-		ChatID:    tu.ID(chatID),
+		ChatID: tu.ID(chatID),
 		Photo:  telego.InputFile{File: bannerReader{Reader: bytes.NewReader(data), filename: filename}},
 	}
 	// Keep long welcome messages intact rather than truncating text or HTML
