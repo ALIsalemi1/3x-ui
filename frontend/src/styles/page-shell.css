@@ -28,8 +28,8 @@
 .multiply-page.is-dark,
 .reseller-page.is-dark,
 .telegram-bot-page.is-dark {
-  --bg-page: #17212b;
-  --bg-card: #202d3a;
+  --bg-page: #0b1220;
+  --bg-card: #121e30;
 }
 
 .index-page.is-dark.is-ultra,
@@ -44,8 +44,8 @@
 .multiply-page.is-dark.is-ultra,
 .reseller-page.is-dark.is-ultra,
 .telegram-bot-page.is-dark.is-ultra {
-  --bg-page: #000;
-  --bg-card: #101013;
+  --bg-page: #060b14;
+  --bg-card: #0d1726;
 }
 
 .index-page .ant-layout,
@@ -237,13 +237,13 @@ body.dark .ant-dropdown-menu-item-divider {
 }
 
 .hosts-page.is-dark {
-  --bg-page: #17212b;
-  --bg-card: #202d3a;
+  --bg-page: #0b1220;
+  --bg-card: #121e30;
 }
 
 .hosts-page.is-dark.is-ultra {
-  --bg-page: #000;
-  --bg-card: #101013;
+  --bg-page: #060b14;
+  --bg-card: #0d1726;
 }
 
 .hosts-page .ant-layout,
@@ -277,13 +277,13 @@ body.dark .ant-dropdown-menu-item-divider {
 }
 
 .telegram-bot-page.is-dark {
-  --bg-page: #17212b;
-  --bg-card: #202d3a;
+  --bg-page: #0b1220;
+  --bg-card: #121e30;
 }
 
 .telegram-bot-page.is-dark.is-ultra {
-  --bg-page: #000;
-  --bg-card: #101013;
+  --bg-page: #060b14;
+  --bg-card: #0d1726;
 }
 
 .telegram-bot-page .ant-layout,

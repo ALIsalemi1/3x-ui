@@ -1,4 +1,13 @@
 {
+  "atelier": {
+    "console": "NETWORK CONSOLE",
+    "overview": "Network overview",
+    "overviewDescription": "Your infrastructure. A clearer perspective.",
+    "telemetry": "LIVE TELEMETRY",
+    "loginHeadline": "A clearer view.\nComplete control.",
+    "loginDescription": "One considered workspace for your network, connections and clients.",
+    "loginFootnote": "Your network. Your workspace."
+  },
   "username": "Username",
   "password": "Password",
   "login": "Log In",

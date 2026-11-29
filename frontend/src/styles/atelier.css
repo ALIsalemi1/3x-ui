@@ -1,0 +1,433 @@
+/* Self-hosted typography. No font requests leave the panel. */
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../assets/fonts/manrope-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../assets/fonts/manrope-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: Vazirmatn;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/vazirmatn-arabic-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB,
+    U+10E60-10E7E, U+10EC2-10EC7, U+10ED0-10ED8, U+10EFA-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F,
+    U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42,
+    U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B,
+    U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77,
+    U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9,
+    U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+
+body {
+  --atelier-silver: #4c607f;
+  --atelier-line: rgba(82, 105, 139, 0.18);
+  --atelier-glint: rgba(255, 255, 255, 0.9);
+  --atelier-wash: rgba(106, 142, 192, 0.06);
+  font-family: Manrope, Vazirmatn, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+body.dark {
+  --atelier-silver: #c2cfe2;
+  --atelier-line: rgba(156, 183, 220, 0.16);
+  --atelier-glint: rgba(208, 225, 248, 0.08);
+  --atelier-wash: rgba(150, 186, 238, 0.04);
+}
+
+.panel-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.panel-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.panel-brand-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 38px;
+  border-radius: 11px 4px 11px 4px;
+  border: 1px solid #aebed4;
+  background: linear-gradient(145deg, #edf3fc 0%, #bacce4 55%, #94abc8 100%);
+  color: #12233b;
+  font:
+    800 17px/1 Manrope,
+    sans-serif;
+  letter-spacing: -1.5px;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 5px 16px #0002;
+}
+.panel-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.panel-brand-copy .brand-text {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  line-height: 1;
+  color: var(--ant-color-text, #e7eef9);
+}
+.panel-brand-caption {
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--atelier-silver);
+  white-space: nowrap;
+}
+
+/* Quiet metallic surfaces across all panel pages, including settings and bot. */
+#app .content-area {
+  background-image: radial-gradient(ellipse at 75% 0%, var(--atelier-wash), transparent 65%);
+}
+#app .content-shell {
+  min-width: 0;
+}
+#app .content-shell .ant-card {
+  border: 1px solid var(--atelier-line);
+  border-radius: 18px;
+  box-shadow:
+    0 6px 24px #07102008,
+    inset 0 1px 0 var(--atelier-glint);
+}
+body.dark #app .content-shell .ant-card {
+  background-image: linear-gradient(145deg, var(--atelier-wash), transparent 65%);
+  box-shadow:
+    0 8px 30px #02061024,
+    inset 0 1px 0 var(--atelier-glint);
+}
+#app .content-shell .ant-card.ant-card-hoverable:hover {
+  border-color: color-mix(in srgb, var(--ant-color-primary) 38%, var(--atelier-line));
+  box-shadow:
+    0 12px 30px #02061020,
+    inset 0 1px 0 var(--atelier-glint);
+}
+#app .content-shell .ant-table-wrapper {
+  border: 1px solid var(--atelier-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+#app .content-shell .ant-table-thead > tr > th {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  padding-block: 16px;
+}
+#app .content-shell .ant-table-tbody > tr > td {
+  border-bottom-color: var(--atelier-line);
+}
+#app .content-shell .ant-table-tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+#app .content-shell .ant-tabs-tab {
+  font-weight: 600;
+}
+#app .content-shell .ant-tabs-ink-bar {
+  border-radius: 4px 4px 0 0;
+}
+.ant-modal .ant-modal-container,
+.ant-drawer .ant-drawer-content {
+  border: 1px solid var(--atelier-line);
+}
+body.dark .ant-drawer-content,
+body.dark .ant-drawer-body {
+  background-color: #0d1727;
+}
+html[data-theme='ultra-dark'] body.dark .ant-drawer-content,
+html[data-theme='ultra-dark'] body.dark .ant-drawer-body {
+  background-color: #080f1c;
+}
+
+/* Navigation rail and expanded navigation share one custom identity. */
+.ant-sidebar .sider-brand {
+  height: 84px;
+  padding-inline: 16px 10px;
+  border-bottom-color: var(--atelier-line);
+}
+.ant-sidebar .brand-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 54px;
+}
+.ant-sidebar .ant-layout-sider-collapsed .sider-brand {
+  padding: 0;
+  justify-content: center;
+}
+.ant-sidebar > .ant-layout-sider {
+  border-inline-end: 1px solid var(--atelier-line);
+}
+.ant-sidebar .sider-nav {
+  padding-block: 12px;
+}
+.ant-sidebar .sider-nav .ant-menu-item,
+.ant-sidebar .sider-nav .ant-menu-submenu-title {
+  height: 42px;
+  line-height: 42px;
+  margin-block: 3px;
+  font-size: 12px;
+}
+.ant-sidebar .sider-nav .ant-menu-item-selected,
+.drawer-menu .ant-menu-item-selected {
+  background: linear-gradient(
+    105deg,
+    rgba(140, 178, 230, 0.19),
+    rgba(140, 178, 230, 0.07)
+  ) !important;
+  box-shadow:
+    inset 2px 0 0 var(--ant-color-primary),
+    inset 0 1px 0 var(--atelier-glint);
+}
+.ant-sidebar .sider-version {
+  font-size: 11px;
+  border: 1px solid var(--atelier-line);
+  border-radius: 10px;
+}
+.ant-sidebar .sider-footer {
+  padding: 12px;
+}
+.ant-sidebar .sider-utility {
+  border-top-color: var(--atelier-line);
+}
+.drawer-handle {
+  border-radius: 12px;
+  background: #132139;
+  border: 1px solid #344864;
+}
+
+/* Overview composition. Status and action labels remain functional and visible. */
+.index-page {
+  --ov-gap: 18px;
+  --ov-pad: 24px;
+}
+.ov-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 10px 0 18px;
+}
+.ov-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--atelier-silver);
+}
+.ov-eyebrow > span {
+  width: 18px;
+  height: 1px;
+  background: var(--atelier-silver);
+}
+.ov-intro h1 {
+  margin: 12px 0 8px;
+  font-size: clamp(26px, 2.3vw, 38px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+  color: var(--ant-color-text);
+}
+.ov-intro p {
+  margin: 0;
+  color: var(--ant-color-text-secondary);
+  font-size: 13px;
+  line-height: 1.9;
+}
+.ov-intro-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--ant-color-text-secondary);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+.ov-intro-meta strong {
+  display: block;
+  color: var(--ant-color-text);
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  font-weight: 600;
+  margin-top: 7px;
+}
+.ov-intro-emblem {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--atelier-line);
+  border-radius: 50%;
+  color: var(--atelier-silver);
+  font-size: 17px;
+}
+.index-page .ov-bar {
+  padding: 12px 14px;
+  border: 1px solid var(--atelier-line);
+  border-radius: 14px;
+  background: var(--atelier-wash);
+  gap: 10px;
+}
+.index-page .ov-bar-actions {
+  gap: 6px;
+}
+.index-page .ov-bar-actions .ant-btn {
+  font-size: 12px;
+}
+.index-page .ov-state {
+  font-size: 11px;
+  padding: 6px 10px;
+  background: var(--ant-color-bg-container);
+}
+.index-page .ov-rule {
+  display: none;
+}
+.index-page .ov-tile-head {
+  padding-top: 20px;
+  gap: 10px;
+}
+.index-page .ov-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--atelier-line);
+  border-radius: 9px;
+  color: var(--atelier-silver);
+  background: var(--atelier-wash);
+  font-size: 14px;
+}
+.index-page .ov-kicker {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.075em;
+}
+.index-page .ov-tile-number {
+  font-size: 38px;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+.index-page .ov-tile-value {
+  padding-top: 18px;
+}
+.index-page .ov-tile-detail {
+  margin-top: 3px;
+  font-size: 11px;
+}
+.index-page .ov-tile-foot {
+  padding-top: 20px;
+  font-size: 9px;
+}
+.index-page .ov-tile-chart {
+  margin-top: 12px;
+  opacity: 0.9;
+}
+.index-page .ov-wide-head {
+  padding-top: 24px;
+}
+.index-page .ov-wide-foot {
+  background: var(--atelier-wash);
+  margin: 12px 0 0;
+  padding: 18px 24px;
+  border-radius: 0 0 18px 18px;
+}
+.index-page .ov-foot-value {
+  font-size: 17px;
+  font-weight: 600;
+}
+.index-page .ov-strip-grid {
+  padding-block: 22px;
+}
+.index-page .ov-strip-value {
+  font-size: 17px;
+}
+
+@media (min-width: 1500px) {
+  #app .content-area {
+    padding: 32px 40px;
+  }
+}
+@media (max-width: 1100px) {
+  .ov-intro-meta {
+    display: none;
+  }
+}
+@media (max-width: 768px) {
+  .index-page {
+    --ov-gap: 12px;
+    --ov-pad: 18px;
+  }
+  .ov-intro {
+    padding: 0 4px 10px;
+  }
+  .ov-intro h1 {
+    font-size: 28px;
+  }
+  .index-page .ov-bar-actions {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .index-page .ov-bar-actions .ant-btn {
+    min-width: 34px;
+  }
+  .index-page .ov-tile-number {
+    font-size: 32px;
+  }
+  .index-page .ov-tile-head {
+    padding-top: 16px;
+  }
+  .index-page .ov-wide-foot {
+    padding: 16px 18px;
+  }
+}
+@media (min-width: 360px) and (max-width: 560px) {
+  .index-page .ov-vitals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .index-page .ov-tile-detail {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+  .index-page .ov-tile-number {
+    font-size: 28px;
+  }
+  .index-page .ov-tile-value,
+  .index-page .ov-tile-head,
+  .index-page .ov-tile-detail,
+  .index-page .ov-tile-foot {
+    padding-inline: 14px;
+  }
+  .index-page .ov-tile-foot {
+    letter-spacing: 0;
+  }
+}

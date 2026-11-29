@@ -28,6 +28,7 @@ import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { setMessageInstance } from '@/utils/messageBus';
 import { pauseAnimationsUntilLeave, useTheme } from '@/hooks/useTheme';
 import { LoginFormSchema, TwoFactorCodeSchema, type LoginFormValues } from '@/schemas/login';
+import PanelBrand from '@/components/ui/PanelBrand';
 import './LoginPage.css';
 
 const HEADLINE_INTERVAL_MS = 2000;
@@ -37,7 +38,7 @@ type LoginForm = LoginFormValues;
 const basePath = window.X_UI_BASE_PATH || '';
 
 export default function LoginPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { isDark, isUltra, toggleTheme, toggleUltra, antdThemeConfig } = useTheme();
   const [messageApi, messageContextHolder] = message.useMessage();
 
@@ -177,76 +178,98 @@ export default function LoginPage() {
                 <Spin size="large" />
               </div>
             ) : (
-              <div className="login-card">
-                <div className="brand">
-                  <span className="brand-name">3X-UI</span>
-                  <span className="brand-accent" aria-hidden="true" />
-                </div>
-                <h2 className="welcome">
-                  <b key={headlineIndex}>{headlineWords[headlineIndex]}</b>
-                </h2>
+              <div className="login-stage">
+                <section className="login-editorial" dir={i18n.dir()}>
+                  <PanelBrand />
+                  <div className="login-orbits" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                    <b>3X</b>
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                  <div className="login-editorial-copy">
+                    <span className="ov-eyebrow">{t('atelier.console')}</span>
+                    <h1>{t('atelier.loginHeadline')}</h1>
+                    <p>{t('atelier.loginDescription')}</p>
+                  </div>
+                </section>
+                <div className="login-card">
+                  <div className="brand">
+                    <PanelBrand />
+                  </div>
+                  <h2 className="welcome">
+                    <b key={headlineIndex}>{headlineWords[headlineIndex]}</b>
+                  </h2>
 
-                <FormProvider {...methods}>
-                  <Form
-                    layout="vertical"
-                    className="login-form"
-                    onFinish={methods.handleSubmit(onSubmit)}
-                  >
-                    <FormField
-                      name="username"
-                      label={t('username')}
-                      rules={{ validate: rhfZodValidate(LoginFormSchema.shape.username) }}
+                  <FormProvider {...methods}>
+                    <Form
+                      layout="vertical"
+                      className="login-form"
+                      onFinish={methods.handleSubmit(onSubmit)}
                     >
-                      <Input
-                        prefix={<UserOutlined />}
-                        autoComplete="username"
-                        size="large"
-                        placeholder={t('username')}
-                        autoFocus
-                      />
-                    </FormField>
-
-                    <FormField
-                      name="password"
-                      label={t('password')}
-                      rules={{ validate: rhfZodValidate(LoginFormSchema.shape.password) }}
-                    >
-                      <Input.Password
-                        prefix={<LockOutlined />}
-                        autoComplete="current-password"
-                        size="large"
-                        placeholder={t('password')}
-                      />
-                    </FormField>
-
-                    {twoFactorEnable && (
                       <FormField
-                        name="twoFactorCode"
-                        label={t('twoFactorCode')}
-                        rules={{ validate: rhfZodValidate(TwoFactorCodeSchema) }}
+                        name="username"
+                        label={t('username')}
+                        rules={{ validate: rhfZodValidate(LoginFormSchema.shape.username) }}
                       >
                         <Input
-                          prefix={<KeyOutlined />}
-                          autoComplete="one-time-code"
+                          prefix={<UserOutlined />}
+                          autoComplete="username"
                           size="large"
-                          placeholder={t('twoFactorCode')}
+                          placeholder={t('username')}
+                          autoFocus
                         />
                       </FormField>
-                    )}
 
-                    <Form.Item className="submit-row">
-                      <Button
-                        type="primary"
-                        htmlType="submit"
-                        loading={submitting}
-                        size="large"
-                        block
+                      <FormField
+                        name="password"
+                        label={t('password')}
+                        rules={{ validate: rhfZodValidate(LoginFormSchema.shape.password) }}
                       >
-                        {t('login')}
-                      </Button>
-                    </Form.Item>
-                  </Form>
-                </FormProvider>
+                        <Input.Password
+                          prefix={<LockOutlined />}
+                          autoComplete="current-password"
+                          size="large"
+                          placeholder={t('password')}
+                        />
+                      </FormField>
+
+                      {twoFactorEnable && (
+                        <FormField
+                          name="twoFactorCode"
+                          label={t('twoFactorCode')}
+                          rules={{ validate: rhfZodValidate(TwoFactorCodeSchema) }}
+                        >
+                          <Input
+                            prefix={<KeyOutlined />}
+                            autoComplete="one-time-code"
+                            size="large"
+                            placeholder={t('twoFactorCode')}
+                          />
+                        </FormField>
+                      )}
+
+                      <Form.Item className="submit-row">
+                        <Button
+                          type="primary"
+                          htmlType="submit"
+                          loading={submitting}
+                          size="large"
+                          block
+                        >
+                          {t('login')}
+                        </Button>
+                      </Form.Item>
+                    </Form>
+                  </FormProvider>
+                  <p className="login-footnote">
+                    <LockOutlined />
+                    {t('atelier.loginFootnote')}
+                  </p>
+                </div>
               </div>
             )}
           </div>

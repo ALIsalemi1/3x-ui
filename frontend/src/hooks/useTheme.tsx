@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useSt
 import type { ReactNode } from 'react';
 import { theme as antdTheme } from 'antd';
 import type { ThemeConfig } from 'antd';
+import '@/styles/atelier.css';
 
 export const PANEL_ACCENTS = {
   ocean: '#1675e8',
@@ -47,50 +48,58 @@ const initialUltra = readBool(STORAGE_ULTRA, false);
 applyDom(initialDark, initialUltra);
 
 const DARK_TOKENS = {
-  colorBgBase: '#17212b',
-  colorBgLayout: '#17212b',
-  colorBgContainer: '#202d3a',
-  colorBgElevated: '#2a3b4c',
+  colorBgBase: '#0b1220',
+  colorBgLayout: '#0b1220',
+  colorBgContainer: '#121e30',
+  colorBgElevated: '#1a2940',
+  colorText: '#edf2fa',
+  colorTextSecondary: '#b1bfd3',
+  colorTextTertiary: '#879ab5',
+  colorTextPlaceholder: '#879ab5',
+  colorBorder: '#2c3c54',
+  colorBorderSecondary: '#23324a',
 };
 const ULTRA_DARK_TOKENS = {
-  colorBgBase: '#000',
-  colorBgLayout: '#000',
-  colorBgContainer: '#101013',
-  colorBgElevated: '#1a1a1e',
+  ...DARK_TOKENS,
+  colorBgBase: '#060b14',
+  colorBgLayout: '#060b14',
+  colorBgContainer: '#0d1726',
+  colorBgElevated: '#142238',
 };
 const DARK_LAYOUT_TOKENS = {
-  bodyBg: '#17212b',
-  headerBg: '#131d27',
+  bodyBg: '#0b1220',
+  headerBg: '#0d1727',
   headerColor: '#ffffff',
-  footerBg: '#17212b',
-  siderBg: '#131d27',
-  triggerBg: '#202d3a',
+  footerBg: '#0b1220',
+  siderBg: '#0d1727',
+  triggerBg: '#18263b',
   triggerColor: '#ffffff',
 };
 const ULTRA_DARK_LAYOUT_TOKENS = {
-  bodyBg: '#000',
-  headerBg: '#050507',
+  bodyBg: '#060b14',
+  headerBg: '#080f1c',
   headerColor: '#ffffff',
-  footerBg: '#000',
-  siderBg: '#050507',
-  triggerBg: '#1a1a1e',
+  footerBg: '#060b14',
+  siderBg: '#080f1c',
+  triggerBg: '#142238',
   triggerColor: '#ffffff',
 };
 const DARK_MENU_TOKENS = {
-  darkItemBg: '#131d27',
-  darkSubMenuItemBg: '#17212b',
-  darkPopupBg: '#202d3a',
+  darkItemBg: 'transparent',
+  darkSubMenuItemBg: 'transparent',
+  darkPopupBg: '#142238',
+  darkItemColor: '#aebdd2',
+  darkItemSelectedColor: '#edf4ff',
 };
 const ULTRA_DARK_MENU_TOKENS = {
-  darkItemBg: '#050507',
-  darkSubMenuItemBg: '#000',
-  darkPopupBg: '#101013',
+  ...DARK_MENU_TOKENS,
+  darkPopupBg: '#0d1726',
 };
 const DARK_CARD_TOKENS = {
-  colorBorderSecondary: 'rgba(255, 255, 255, 0.06)',
+  colorBorderSecondary: '#2a3a52',
 };
 const ULTRA_DARK_CARD_TOKENS = {
-  colorBorderSecondary: 'rgba(255, 255, 255, 0.04)',
+  colorBorderSecondary: '#202f45',
 };
 const STATISTIC_TOKENS = {
   contentFontSize: 17,
@@ -131,19 +140,21 @@ export function buildAntdThemeConfig(
   compact = false,
 ): ThemeConfig {
   const sharedTokens = {
-    colorPrimary: PANEL_ACCENTS[accent],
-    colorInfo: PANEL_ACCENTS[accent],
+    colorPrimary: isDark && accent === 'ocean' ? '#9cbeef' : PANEL_ACCENTS[accent],
+    colorInfo: isDark && accent === 'ocean' ? '#9cbeef' : PANEL_ACCENTS[accent],
     colorSuccess: '#119b7a',
     colorWarning: '#df9b26',
     borderRadius: 10,
-    controlHeight: compact ? 30 : 36,
+    borderRadiusLG: 18,
+    fontFamily: 'Manrope, Vazirmatn, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    controlHeight: compact ? 30 : 38,
   };
 
   if (!isDark) {
     return {
       ...SHARED_STYLE_CONFIG,
       algorithm: antdTheme.defaultAlgorithm,
-      token: { ...LIGHT_CONTRAST_TOKENS, ...sharedTokens },
+      token: { colorBgLayout: '#edf1f7', ...LIGHT_CONTRAST_TOKENS, ...sharedTokens },
       components: {
         Statistic: STATISTIC_TOKENS,
         Button: accent === 'ocean' ? LIGHT_BUTTON_TOKENS : {},
@@ -159,6 +170,8 @@ export function buildAntdThemeConfig(
       Menu: isUltra ? ULTRA_DARK_MENU_TOKENS : DARK_MENU_TOKENS,
       Card: isUltra ? ULTRA_DARK_CARD_TOKENS : DARK_CARD_TOKENS,
       Statistic: STATISTIC_TOKENS,
+      Button: { primaryColor: accent === 'ocean' ? '#0b1729' : '#ffffff', fontWeight: 600 },
+      Table: { headerBg: '#17253a', headerColor: '#aebdd2', rowHoverBg: '#1b2c44' },
     },
   };
 }

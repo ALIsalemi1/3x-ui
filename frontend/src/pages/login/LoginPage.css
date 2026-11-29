@@ -411,3 +411,211 @@
 .submit-row {
   margin-bottom: 0;
 }
+
+/* Navy & silver edition: architectural artwork, no animated blur layers. */
+.login-app {
+  --bg-card: #ffffff;
+  --bg-card-solid: #ffffff;
+  --color-border: #d8e0ec;
+  background: #e9eef5;
+}
+.login-app.is-dark {
+  --bg-card: #101d30;
+  --bg-card-solid: #101d30;
+  --color-border: #2c3e58;
+  background: radial-gradient(ellipse at 25% 30%, #1a2d4b, #090f1c 70%);
+}
+.login-app.is-dark.is-ultra {
+  --bg-card: #0b1423;
+  --bg-card-solid: #0b1423;
+  background: #060b14;
+}
+.login-app::before,
+.login-app::after,
+.login-content::before,
+.login-content::after,
+.login-wrapper::before,
+.login-wrapper::after {
+  display: none;
+}
+.login-stage {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  width: min(100%, 1000px);
+  min-height: 610px;
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 40px 100px #02061238;
+}
+.login-editorial {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 40px;
+  color: #eff4fd;
+  background: linear-gradient(145deg, #172a45, #0c1729 75%);
+}
+.login-editorial .brand-text {
+  color: #eff4fd;
+}
+.login-editorial .panel-brand-caption,
+.login-editorial .ov-eyebrow {
+  color: #aabbd3;
+}
+.login-editorial-copy {
+  position: relative;
+  z-index: 1;
+}
+.login-editorial-copy h1 {
+  white-space: pre-line;
+  font-size: 36px;
+  line-height: 1.45;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  margin: 18px 0;
+}
+.login-editorial-copy p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 2;
+  color: #aabbd3;
+  max-width: 310px;
+}
+.login-orbits {
+  position: absolute;
+  inset: 0;
+  direction: ltr;
+  z-index: -1;
+}
+.login-orbits span {
+  position: absolute;
+  border: 1px solid #8ba9d42a;
+  border-radius: 50%;
+  width: 270px;
+  height: 270px;
+  top: 75px;
+  left: calc(50% - 135px);
+  transform: rotate(-30deg) scaleY(0.65);
+}
+.login-orbits span:nth-child(2) {
+  transform: rotate(35deg) scaleY(0.65);
+}
+.login-orbits span:nth-child(3) {
+  transform: rotate(100deg) scaleY(0.65);
+}
+.login-orbits b {
+  position: absolute;
+  top: 168px;
+  left: calc(50% - 40px);
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 22px;
+  border: 1px solid #b6c9e56b;
+  background: linear-gradient(135deg, #d2dfef21, #758db510);
+  box-shadow:
+    inset 0 1px 0 #e0ecff24,
+    0 0 70px #82ace51a;
+  font:
+    700 35px Manrope,
+    sans-serif;
+  letter-spacing: -3px;
+  color: #dbe7f8;
+}
+.login-orbits i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: #c1d6f2;
+  border-radius: 50%;
+  top: 120px;
+  left: 35%;
+  box-shadow: 0 0 18px #a4c6f3;
+}
+.login-orbits i:nth-last-child(2) {
+  top: 285px;
+  left: 64%;
+  width: 5px;
+  height: 5px;
+}
+.login-orbits i:last-child {
+  top: 180px;
+  left: 77%;
+  background: #7897c1;
+  width: 4px;
+  height: 4px;
+}
+.login-stage .login-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  padding: 52px;
+  background: var(--bg-card);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.login-stage .login-card::before {
+  display: none;
+}
+.login-stage .brand {
+  display: none;
+}
+.login-stage .welcome {
+  text-align: start;
+  font-size: 29px;
+  font-weight: 500;
+  margin: 0 0 32px;
+}
+.login-stage .login-form .ant-input-affix-wrapper {
+  min-height: 46px;
+  padding-inline: 14px;
+}
+.login-stage .login-form .ant-input-prefix {
+  margin-inline-end: 10px;
+  color: var(--atelier-silver);
+}
+.login-stage .login-form .ant-btn-primary {
+  min-height: 46px;
+  margin-top: 8px;
+}
+.login-footnote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 28px 0 0;
+  font-size: 10px;
+  color: var(--color-text-subtle);
+}
+@media (max-width: 768px) {
+  .login-wrapper {
+    padding: 80px 20px 32px;
+  }
+  .login-stage {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    max-width: 440px;
+  }
+  .login-editorial {
+    min-height: 128px;
+    padding: 28px;
+  }
+  .login-editorial-copy,
+  .login-orbits {
+    display: none;
+  }
+  .login-stage .login-card {
+    padding: 32px 28px;
+  }
+  .login-stage .welcome {
+    font-size: 27px;
+  }
+}

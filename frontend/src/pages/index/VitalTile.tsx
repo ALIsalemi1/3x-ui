@@ -30,6 +30,7 @@ export default function VitalTile({
 }: VitalTileProps) {
   const { token } = theme.useToken();
   const meanColor = token.colorTextTertiary;
+  const chartColor = percent >= 80 ? statusColor : token.colorPrimary;
 
   const referenceLines = useMemo(
     () => (data.length > 1 ? [{ y: mean(data), dash: '3 4', color: meanColor }] : []),
@@ -60,11 +61,11 @@ export default function VitalTile({
           data={data}
           height={isMobile ? 48 : 62}
           strokeWidth={1.5}
-          fillOpacity={0.3}
+          fillOpacity={0.14}
           showGrid={false}
           showMarker={false}
           valueMax={peak(data) > 0 ? null : 100}
-          stroke={statusColor}
+          stroke={chartColor}
           referenceLines={referenceLines}
           yFormatter={(v) => `${v.toFixed(0)}%`}
           name1={label}

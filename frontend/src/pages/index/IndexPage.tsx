@@ -42,7 +42,7 @@ const VersionModal = lazy(() => import('./VersionModal'));
 import './IndexPage.css';
 
 export default function IndexPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { isDark, isUltra, antdThemeConfig } = useTheme();
   const { status, fetched, fetchError, refresh } = useStatusQuery();
   const { isMobile } = useMediaQuery();
@@ -199,6 +199,27 @@ export default function IndexPage() {
                 />
               ) : (
                 <div className="ov-page">
+                  <header className="ov-intro" dir={i18n.dir()}>
+                    <div>
+                      <div className="ov-eyebrow">
+                        <span />
+                        {t('atelier.console')}
+                      </div>
+                      <h1>{t('atelier.overview')}</h1>
+                      <p>{t('atelier.overviewDescription')}</p>
+                    </div>
+                    <div className="ov-intro-meta">
+                      <span className="ov-intro-emblem" aria-hidden="true">
+                        <DashboardOutlined />
+                      </span>
+                      <span>
+                        {t('atelier.telemetry')}
+                        <strong>
+                          3X-UI <bdi>{displayVersion}</bdi>
+                        </strong>
+                      </span>
+                    </div>
+                  </header>
                   <OverviewActionBar
                     status={status}
                     isMobile={isMobile}
