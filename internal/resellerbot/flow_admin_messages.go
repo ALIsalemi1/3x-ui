@@ -37,6 +37,9 @@ func adminMessageButtons(token string, confirm bool) *telego.InlineKeyboardMarku
 // a deliberate direct support message may still reach an opted-out customer.
 func adminMessageRecipients(customers []model.BotCustomer, target string, ownerChat int64) ([]int64, int) {
 	ids := []int64{}
+	if strings.TrimPrefix(target, "@") == "" {
+		return ids, 0
+	}
 	seen := map[int64]bool{}
 	skipped := 0
 	for _, customer := range customers {
@@ -232,7 +235,7 @@ func (inst *botInstance) runAdminMessage(ctx context.Context, draft *adminMessag
 			break
 		}
 		err := inst.copyAdminMessage(ctx, draft, id)
-		if ctx.Err() != nil {
+		if err != nil && ctx.Err() != nil {
 			break
 		}
 		processed++

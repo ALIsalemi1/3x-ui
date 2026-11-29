@@ -71,6 +71,7 @@ func TestAdminMessagesPreviewConfirmationAndIsolation(t *testing.T) {
 	var mu sync.Mutex
 	var copies []request
 	var reports []string
+	floodAttempts := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req request
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -81,6 +82,11 @@ func TestAdminMessagesPreviewConfirmationAndIsolation(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		if strings.HasSuffix(r.URL.Path, "/copyMessage") {
 			copies = append(copies, req)
+			if req.ChatID == 2004 && floodAttempts == 0 {
+				floodAttempts++
+				_, _ = w.Write([]byte(`{"ok":false,"error_code":429,"description":"wait","parameters":{"retry_after":1}}`))
+				return
+			}
 			if req.ChatID == 2002 {
 				_, _ = w.Write([]byte(`{"ok":false,"error_code":403,"description":"blocked"}`))
 				return
@@ -160,6 +166,14 @@ func TestAdminMessagesPreviewConfirmationAndIsolation(t *testing.T) {
 	inst.handleAdminMessageCallback(adminID, "mail:send:"+token)
 	if len(copies) != 6 || inst.mailDraft != nil {
 		t.Fatal("canceled draft delivered")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := inst.copyAdminMessage(ctx, &adminMessageDraft{chatID: adminID, messageID: 3}, 2004); err != nil {
+		t.Fatalf("rate-limit retry failed: %v", err)
+	}
+	if len(copies) != 8 || floodAttempts != 1 {
+		t.Fatal("rate-limit response was not retried exactly once")
 	}
 }
 
