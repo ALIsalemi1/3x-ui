@@ -109,6 +109,7 @@ func TestAdminMessagesPreviewConfirmationAndIsolation(t *testing.T) {
 		t.Fatal("preview must be copied only to the admin")
 	}
 	token := inst.mailDraft.token
+	_ = inst.handleCallback(nil, telego.CallbackQuery{ID: "forged", From: telego.User{ID: 2001}, Message: &telego.Message{Chat: telego.Chat{ID: adminID, Type: "private"}}, Data: "mail:send:" + token})
 	inst.handleAdminMessageCallback(3001, "mail:send:"+token)
 	inst.handleAdminMessageCallback(adminID, "mail:send:wrong-token")
 	if len(copies) != 1 {
