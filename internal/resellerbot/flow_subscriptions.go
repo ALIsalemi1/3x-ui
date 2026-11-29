@@ -76,11 +76,10 @@ func clientStatusLabel(lang string, stats *panel.SubscriptionStats) string {
 }
 
 // subscriptionCard renders the full subscription-detail message (status,
-// username, usage, remaining time, sub link) and its action buttons -
+// username, usage, remaining time) and its action buttons -
 // shared by "my subscriptions" and the post-purchase/renewal delivery card.
 func subscriptionCard(sub *model.BotSubscription, lang string) (string, *telego.InlineKeyboardMarkup) {
 	stats, _ := botSvc.GetSubscriptionStats(sub.ClientEmail)
-	subURL, _ := botSvc.GetSubscriptionConfigs(sub.ClientEmail)
 
 	text := t(lang, "subStatus", clientStatusLabel(lang, stats)) + "\n" + t(lang, "subUsername", html.EscapeString(sub.ClientEmail))
 	if stats != nil {
@@ -91,9 +90,6 @@ func subscriptionCard(sub *model.BotSubscription, lang string) (string, *telego.
 		}
 		text += "\n" + t(lang, "subUsed", used) + "\n" + t(lang, "subRemainingQuota", remaining) +
 			"\n" + t(lang, "subRemaining", timeLeftLabel(stats.ExpiryTime, lang))
-	}
-	if subURL != "" {
-		text += "\n\n" + t(lang, "subLink", html.EscapeString(subURL))
 	}
 
 	autoLabel := "autoRenewOff"

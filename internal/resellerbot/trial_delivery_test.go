@@ -106,12 +106,12 @@ func TestTrialDeliveryAndRecovery(test *testing.T) {
 				test.Helper()
 				select {
 				case card := <-messages:
-					if strings.Contains(card.Text, t(lang, "trialActivated")) != activated || !strings.Contains(card.Text, "https://sub.example/sub/"+client.SubID) || !strings.Contains(string(card.ReplyMarkup), "sub:configs:"+strconv.Itoa(subscription.Id)) {
-						test.Fatalf("trial delivery lacks subscription link or buttons: %+v", card)
+					if strings.Contains(card.Text, t(lang, "trialActivated")) != activated || strings.Contains(card.Text, client.SubID) || strings.Contains(card.Text, "https://") || strings.Contains(card.Text, "localhost") || !strings.Contains(string(card.ReplyMarkup), "sub:configs:"+strconv.Itoa(subscription.Id)) {
+						test.Fatalf("trial delivery exposes a link or lacks buttons: %+v", card)
 					}
 					config, _, err := image.DecodeConfig(bytes.NewReader(card.Photo))
 					if err != nil || config.Width != 512 || config.Height != 512 || strings.Contains(card.Text, "vless://") {
-						test.Fatalf("delivery must contain a QR image and only the subscription URL: %+v, %v", config, err)
+						test.Fatalf("delivery must contain a QR image without direct connection links: %+v, %v", config, err)
 					}
 				default:
 					test.Fatal("trial created but subscription card was not sent")
@@ -123,6 +123,16 @@ func TestTrialDeliveryAndRecovery(test *testing.T) {
 				}
 			}
 			assertDelivery(true)
+			// The explicit link/QR button still returns the current subscription URL.
+			inst.handleGetConfigs(buyerID, strconv.Itoa(subscription.Id), lang)
+			select {
+			case message := <-messages:
+				if !strings.Contains(message.Text, "https://sub.example/sub/"+client.SubID) || len(message.Photo) == 0 {
+					test.Fatalf("link button must deliver the current URL and QR: %+v", message)
+				}
+			default:
+				test.Fatal("link button did not respond")
+			}
 			// A newer trial owned by a different buyer must not be redelivered
 			// to this buyer, and recovery must not create an additional client.
 			if _, err := botSvc.ClaimTrial(owner.Id, 4343, "other-buyer"); err != nil {
