@@ -2031,8 +2031,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "integer"
       },
       "trafficGB": {
-        "format": "int64",
-        "type": "integer"
+        "type": "number"
       }
     },
     "required": [

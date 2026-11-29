@@ -135,6 +135,21 @@ func initModels() error {
 	if err := migrateInboundExcludeFromSubColumn(); err != nil {
 		return err
 	}
+	// PostgreSQL's settled-model shortcut checks column names, not types.
+	// Widen legacy integer plan quotas before that shortcut can skip them.
+	if IsPostgres() && db.Migrator().HasTable(&model.BotPlan{}) {
+		columns, err := db.Migrator().ColumnTypes(&model.BotPlan{})
+		if err != nil {
+			return err
+		}
+		for _, column := range columns {
+			if column.Name() == "traffic_gb" && strings.Contains(strings.ToLower(column.DatabaseTypeName()), "int") {
+				if err := db.Migrator().AlterColumn(&model.BotPlan{}, "TrafficGB"); err != nil {
+					return err
+				}
+			}
+		}
+	}
 	models := allModels()
 	for _, mdl := range models {
 		if IsPostgres() && postgresModelSettled(mdl) {

@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"math"
 	"path/filepath"
 	"testing"
 
@@ -111,7 +112,7 @@ func TestApproveOrder_Success(t *testing.T) {
 	plan := &model.BotPlan{
 		OwnerId:      reseller.Id,
 		Name:         "test plan",
-		TrafficGB:    10,
+		TrafficGB:    0.1,
 		DurationDays: 30,
 		PriceToman:   100000,
 		InboundIds:   []int{ib.Id},
@@ -149,12 +150,21 @@ func TestApproveOrder_Success(t *testing.T) {
 	if client.OwnerId != reseller.Id {
 		t.Fatalf("client.OwnerId = %d, want %d", client.OwnerId, reseller.Id)
 	}
-	wantBytes := plan.TrafficGB * bytesPerGB
+	wantBytes := int64(107374182) // 0.1 GiB, truncated to whole bytes
 	if client.TotalGB != wantBytes {
 		t.Fatalf("client.TotalGB = %d, want %d", client.TotalGB, wantBytes)
 	}
 	wantExpiry := -(int64(plan.DurationDays) * msPerDay)
 	if client.ExpiryTime != wantExpiry {
 		t.Fatalf("client.ExpiryTime = %d, want %d (negative = start-after-first-use duration)", client.ExpiryTime, wantExpiry)
+	}
+}
+
+func TestSavePlanRejectsInvalidTraffic(t *testing.T) {
+	for _, traffic := range []float64{-1, math.NaN(), math.Inf(1), math.Inf(-1), float64(math.MaxInt64) / bytesPerGB, 1e-12} {
+		plan := &model.BotPlan{Name: "test", TrafficGB: traffic, DurationDays: 1, InboundIds: []int{1}}
+		if err := (&BotService{}).SavePlan(plan); err == nil {
+			t.Fatalf("accepted invalid quota %g", traffic)
+		}
 	}
 }

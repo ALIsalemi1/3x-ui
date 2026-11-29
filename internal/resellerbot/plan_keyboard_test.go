@@ -72,3 +72,10 @@ func TestPlanTableEmptyAndDefaultColors(test *testing.T) {
 		}
 	}
 }
+
+func TestFractionalPlanTrafficLabel(t *testing.T) {
+	kb := planListKeyboard([]model.BotPlan{{Id: 1, Enabled: true, TrafficGB: 0.1, DurationDays: 1}}, langEN, nil)
+	if kb.InlineKeyboard[1][0].Text != "0.1GB" {
+		t.Fatalf("fractional traffic label = %q", kb.InlineKeyboard[1][0].Text)
+	}
+}

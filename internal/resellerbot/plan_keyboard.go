@@ -35,7 +35,7 @@ func planListKeyboard(plans []model.BotPlan, lang string, cfg *model.BotConfig) 
 		if !plan.Enabled || plan.IsTrial {
 			continue
 		}
-		volume := strconv.FormatInt(plan.TrafficGB, 10) + "GB"
+		volume := strconv.FormatFloat(plan.TrafficGB, 'f', -1, 64) + "GB"
 		if plan.TrafficGB == 0 {
 			volume = t(lang, "unlimited")
 		}

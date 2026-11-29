@@ -37,7 +37,7 @@ func TestTrialDeliveryAndRecovery(test *testing.T) {
 			if err := db.Create(inbound).Error; err != nil {
 				test.Fatal(err)
 			}
-			plan := &model.BotPlan{OwnerId: owner.Id, Name: "Free trial", TrafficGB: 1, DurationDays: 1, InboundIds: []int{inbound.Id}, Enabled: true, IsTrial: true}
+			plan := &model.BotPlan{OwnerId: owner.Id, Name: "Free trial", TrafficGB: 0.1, DurationDays: 1, InboundIds: []int{inbound.Id}, Enabled: true, IsTrial: true}
 			if err := db.Create(plan).Error; err != nil {
 				test.Fatal(err)
 			}
@@ -94,6 +94,9 @@ func TestTrialDeliveryAndRecovery(test *testing.T) {
 			var client model.ClientRecord
 			if err := db.Where("owner_id = ?", owner.Id).First(&client).Error; err != nil {
 				test.Fatal(err)
+			}
+			if client.TotalGB != 107374182 {
+				test.Fatalf("fractional trial quota = %d", client.TotalGB)
 			}
 			subscription, err := botSvc.GetSubscriptionByEmail(owner.Id, client.Email)
 			if err != nil {

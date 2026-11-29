@@ -1149,15 +1149,15 @@ func (BotConfig) TableName() string { return "bot_configs" }
 
 // BotPlan is a traffic/duration/price package an owner sells through their bot.
 type BotPlan struct {
-	Id           int    `json:"id" gorm:"primaryKey;autoIncrement"`
-	OwnerId      int    `json:"ownerId" gorm:"index"`
-	Name         string `json:"name"`
-	TrafficGB    int64  `json:"trafficGB" gorm:"column:traffic_gb"`
-	DurationDays int    `json:"durationDays"`
-	PriceToman   int64  `json:"priceToman"`
-	InboundIds   []int  `json:"inboundIds" gorm:"serializer:json;column:inbound_ids"`
-	Enabled      bool   `json:"enabled" gorm:"default:true"`
-	SortOrder    int    `json:"sortOrder" gorm:"default:0"`
+	Id           int     `json:"id" gorm:"primaryKey;autoIncrement"`
+	OwnerId      int     `json:"ownerId" gorm:"index"`
+	Name         string  `json:"name"`
+	TrafficGB    float64 `json:"trafficGB" gorm:"column:traffic_gb"`
+	DurationDays int     `json:"durationDays"`
+	PriceToman   int64   `json:"priceToman"`
+	InboundIds   []int   `json:"inboundIds" gorm:"serializer:json;column:inbound_ids"`
+	Enabled      bool    `json:"enabled" gorm:"default:true"`
+	SortOrder    int     `json:"sortOrder" gorm:"default:0"`
 	// IsTrial marks the (at most one, enforced in BotService.SavePlan) plan
 	// offered free via "Get free trial", gated by BotCustomer.TrialUsed.
 	IsTrial bool `json:"isTrial" gorm:"default:false"`

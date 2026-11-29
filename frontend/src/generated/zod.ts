@@ -521,7 +521,7 @@ export const BotPlanSchema = z.object({
   ownerId: z.number().int(),
   priceToman: z.number().int(),
   sortOrder: z.number().int(),
-  trafficGB: z.number().int(),
+  trafficGB: z.number(),
 });
 export type BotPlan = z.infer<typeof BotPlanSchema>;
 

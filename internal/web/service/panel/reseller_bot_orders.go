@@ -233,7 +233,7 @@ func (s *BotService) settleOrder(order *model.BotOrder) (string, error) {
 		}
 		inboundSvc := &service.InboundService{}
 		clientSvc := &service.ClientService{}
-		result, _, err := clientSvc.BulkAdjust(inboundSvc, []string{sub.ClientEmail}, plan.DurationDays, plan.TrafficGB*bytesPerGB, "", nil, "")
+		result, _, err := clientSvc.BulkAdjust(inboundSvc, []string{sub.ClientEmail}, plan.DurationDays, int64(plan.TrafficGB*bytesPerGB), "", nil, "")
 		if err != nil {
 			return "", err
 		}
@@ -275,7 +275,7 @@ func (s *BotService) settleOrder(order *model.BotOrder) (string, error) {
 		client := model.Client{
 			Email:      email,
 			Enable:     true,
-			TotalGB:    plan.TrafficGB * bytesPerGB,
+			TotalGB:    int64(plan.TrafficGB * bytesPerGB),
 			ExpiryTime: -(int64(plan.DurationDays) * msPerDay),
 			OwnerId:    order.OwnerId,
 		}

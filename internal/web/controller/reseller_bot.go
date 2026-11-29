@@ -177,14 +177,14 @@ func (a *ResellerBotController) listPlans(c *gin.Context) {
 }
 
 type setPlanForm struct {
-	Id           int    `form:"id" json:"id"`
-	Name         string `form:"name" json:"name"`
-	TrafficGB    int64  `form:"trafficGB" json:"trafficGB"`
-	DurationDays int    `form:"durationDays" json:"durationDays"`
-	PriceToman   int64  `form:"priceToman" json:"priceToman"`
-	InboundIds   []int  `form:"inboundIds" json:"inboundIds"`
-	Enabled      bool   `form:"enabled" json:"enabled"`
-	IsTrial      bool   `form:"isTrial" json:"isTrial"`
+	Id           int     `form:"id" json:"id"`
+	Name         string  `form:"name" json:"name"`
+	TrafficGB    float64 `form:"trafficGB" json:"trafficGB"`
+	DurationDays int     `form:"durationDays" json:"durationDays"`
+	PriceToman   int64   `form:"priceToman" json:"priceToman"`
+	InboundIds   []int   `form:"inboundIds" json:"inboundIds"`
+	Enabled      bool    `form:"enabled" json:"enabled"`
+	IsTrial      bool    `form:"isTrial" json:"isTrial"`
 }
 
 func (a *ResellerBotController) setPlan(c *gin.Context) {

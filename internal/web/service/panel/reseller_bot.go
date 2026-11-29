@@ -3,6 +3,7 @@ package panel
 import (
 	"encoding/json"
 	"errors"
+	"math"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -175,7 +176,7 @@ func (s *BotService) SavePlan(plan *model.BotPlan) error {
 	if plan.Name == "" {
 		return errors.New("plan name is required")
 	}
-	if plan.TrafficGB < 0 || plan.DurationDays <= 0 || plan.PriceToman < 0 {
+	if math.IsNaN(plan.TrafficGB) || math.IsInf(plan.TrafficGB, 0) || plan.TrafficGB >= float64(math.MaxInt64)/bytesPerGB || (plan.TrafficGB > 0 && plan.TrafficGB*bytesPerGB < 1) || plan.TrafficGB < 0 || plan.DurationDays <= 0 || plan.PriceToman < 0 {
 		return errors.New("plan traffic/duration/price out of range")
 	}
 	if len(plan.InboundIds) == 0 {

@@ -108,10 +108,23 @@ func TestResellerBotController_SetPlanAndPaymentMethod_FormEncoded(t *testing.T)
 		t.Fatalf("plan.Name = %q, want %q — form field did not bind (this is the reported bug)", plans[0].Name, "30GB / 30 Days")
 	}
 	if plans[0].TrafficGB != 30 || plans[0].DurationDays != 30 {
-		t.Fatalf("plan traffic/duration = %d/%d, want 30/30", plans[0].TrafficGB, plans[0].DurationDays)
+		t.Fatalf("plan traffic/duration = %g/%d, want 30/30", plans[0].TrafficGB, plans[0].DurationDays)
 	}
 	if len(plans[0].InboundIds) != 1 || plans[0].InboundIds[0] != ib.Id {
 		t.Fatalf("plan.InboundIds = %v, want [%d]", plans[0].InboundIds, ib.Id)
+	}
+
+	// Fractional traffic must survive form binding and database round trips.
+	planForm.Set("id", strconv.Itoa(plans[0].Id))
+	planForm.Set("trafficGB", "0.1")
+	fractionalResp, err := client.PostForm(ts.URL+"/panel/api/bot/plans/set", planForm)
+	if err != nil {
+		t.Fatalf("set fractional plan: %v", err)
+	}
+	fractionalResp.Body.Close()
+	fractionalPlan, err := svc.GetPlan(user.Id, plans[0].Id)
+	if err != nil || fractionalPlan.TrafficGB != 0.1 {
+		t.Fatalf("fractional plan = %+v, err = %v", fractionalPlan, err)
 	}
 
 	methodForm := url.Values{

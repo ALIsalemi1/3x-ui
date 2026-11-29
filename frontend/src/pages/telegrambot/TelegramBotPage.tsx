@@ -1511,7 +1511,7 @@ export default function TelegramBotPage() {
             label={t('pages.telegramBot.planTrafficGB', 'Traffic (GB)')}
             rules={[{ required: true }]}
           >
-            <InputNumber min={0} style={{ width: '100%' }} />
+            <InputNumber min={0} step={0.1} style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item
             name="durationDays"

@@ -3005,7 +3005,7 @@ export const sections: readonly Section[] = [
         params: [
           { name: 'id', in: 'body', type: 'integer', optional: true },
           { name: 'name', in: 'body', type: 'string' },
-          { name: 'trafficGB', in: 'body', type: 'integer' },
+          { name: 'trafficGB', in: 'body', type: 'number' },
           { name: 'durationDays', in: 'body', type: 'integer' },
           { name: 'priceToman', in: 'body', type: 'integer' },
           { name: 'inboundIds', in: 'body', type: 'integer[]' },
