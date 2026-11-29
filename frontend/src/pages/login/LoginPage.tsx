@@ -173,7 +173,6 @@ export default function LoginPage() {
                     <span />
                     <span />
                     <span />
-                    <b>3X</b>
                     <i />
                     <i />
                     <i />
