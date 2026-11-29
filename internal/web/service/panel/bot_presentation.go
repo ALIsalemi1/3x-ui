@@ -11,6 +11,11 @@ import (
 )
 
 func validateBotPresentation(p *model.BotPresentation) error {
+	for _, value := range []string{p.WelcomeImage, p.PlansImage} {
+		if _, _, err := model.DecodeBotBanner(value); err != nil {
+			return err
+		}
+	}
 	if utf8.RuneCountInString(p.BrandName) > 80 {
 		return errors.New("brand name must be at most 80 characters")
 	}

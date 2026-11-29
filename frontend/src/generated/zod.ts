@@ -535,9 +535,11 @@ export const BotPresentationSchema = z.object({
   hideTutorial: z.boolean(),
   labels: z.record(z.string(), z.string()),
   menuLayout: z.string(),
+  plansImage: z.string(),
   supportURL: z.string(),
   tutorialURL: z.string(),
   welcomeEN: z.string(),
+  welcomeImage: z.string(),
 });
 export type BotPresentation = z.infer<typeof BotPresentationSchema>;
 

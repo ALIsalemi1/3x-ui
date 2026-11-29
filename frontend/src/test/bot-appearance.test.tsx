@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
 import { ThemeProvider } from '@/hooks/useTheme';
 import BotAppearanceEditor, { emptyPresentation } from '@/pages/telegrambot/BotAppearanceEditor';
 
@@ -35,6 +35,62 @@ function Editor() {
   );
 }
 
+test('custom banners update previews and save independently, and can return to defaults', async () => {
+  vi.stubGlobal(
+    'createImageBitmap',
+    vi.fn().mockResolvedValue({ width: 1280, height: 720, close: vi.fn() }),
+  );
+  try {
+    const { container } = render(<Editor />);
+    const original = container.querySelector('.bot-chat img')!.getAttribute('src');
+    fireEvent.change(container.querySelector('#bot-welcomeImage')!, {
+      target: { files: [new File(['welcome'], 'welcome.png', { type: 'image/png' })] },
+    });
+    await waitFor(() =>
+      expect(container.querySelector('.bot-chat img')!.getAttribute('src')).toMatch(
+        /^data:image\/png;base64,/,
+      ),
+    );
+    fireEvent.change(container.querySelector('#bot-plansImage')!, {
+      target: { files: [new File(['plans'], 'plans.jpg', { type: 'image/jpeg' })] },
+    });
+    await waitFor(() =>
+      expect(container.querySelector('.bot-plan-preview img')!.getAttribute('src')).toMatch(
+        /^data:image\/jpeg;base64,/,
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        container.querySelector('.bot-save-bar button')!.classList.contains('ant-btn-loading'),
+      ).toBe(false),
+    );
+    fireEvent.click(container.querySelector('.bot-save-bar button')!);
+    const saved = JSON.parse(screen.getByTestId('saved').textContent!);
+    expect(saved.welcomeImage).toMatch(/^data:image\/png;base64,/);
+    expect(saved.plansImage).toMatch(/^data:image\/jpeg;base64,/);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Restore default image' })[0]);
+    expect(container.querySelector('.bot-chat img')!.getAttribute('src')).toBe(original);
+    expect(container.querySelector('.bot-plan-preview img')!.getAttribute('src')).toBe(
+      saved.plansImage,
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test('oversized or unsupported banners leave the existing preview unchanged', () => {
+  const { container } = render(<Editor />);
+  const original = container.querySelector('.bot-chat img')!.getAttribute('src');
+  for (const file of [
+    new File(['svg'], 'bad.svg', { type: 'image/svg+xml' }),
+    new File([new Uint8Array(1024 * 1024 + 1)], 'large.png', { type: 'image/png' }),
+  ]) {
+    fireEvent.change(container.querySelector('#bot-welcomeImage')!, { target: { files: [file] } });
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(container.querySelector('.bot-chat img')!.getAttribute('src')).toBe(original);
+  }
+});
+
 test('shop identity and translated menu edits appear in preview and save payload', () => {
   const { container } = render(<Editor />);
   fireEvent.change(container.querySelector('#bot-brandName')!, {
@@ -42,8 +98,10 @@ test('shop identity and translated menu edits appear in preview and save payload
   });
   fireEvent.change(container.querySelector('#bot-label-buy')!, { target: { value: 'خرید سریع' } });
   expect(container.querySelector('.bot-phone-header strong')?.textContent).toBe('Salemi shop');
-  expect(container.querySelector('.bot-chat img')?.getAttribute('alt')).toBe('VPN شاپ');
-  expect(container.querySelector('.bot-plan-preview img')?.getAttribute('alt')).toBe('آلمان');
+  expect(container.querySelector('.bot-chat img')?.getAttribute('alt')).toBe('Welcome image');
+  expect(container.querySelector('.bot-plan-preview img')?.getAttribute('alt')).toBe(
+    'Plans banner',
+  );
   expect(container.querySelector('.bot-phone-menu')?.textContent).toContain('خرید سریع');
   fireEvent.click(container.querySelector('.bot-save-bar button')!);
   const saved = JSON.parse(screen.getByTestId('saved').textContent!);

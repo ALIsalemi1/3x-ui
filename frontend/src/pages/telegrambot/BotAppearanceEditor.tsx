@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Button, Card, Input, Segmented, Select, Space, Switch } from 'antd';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Button, Card, Input, Segmented, Select, Space, Switch } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { CheckOutlined, RobotOutlined } from '@ant-design/icons';
 import type { BotPresentation } from '@/generated/types';
@@ -20,6 +20,8 @@ export const emptyPresentation: BotPresentation = {
   hideTutorial: false,
   labels: {},
   buttonStyles: {},
+  welcomeImage: '',
+  plansImage: '',
 };
 
 const actions = ['buy', 'trial', 'invoices', 'subs', 'account', 'support', 'tutorial'] as const;
@@ -76,6 +78,12 @@ export default function BotAppearanceEditor({
   const { t } = useTranslation();
   const { accent, setAccent, compact, setCompact } = useTheme();
   const [language, setLanguage] = useState<'fa' | 'en'>('fa');
+  const [imageError, setImageError] = useState('');
+  const [readingImage, setReadingImage] = useState(false);
+  const currentValue = useRef(value);
+  useEffect(() => {
+    currentValue.current = value;
+  }, [value]);
   const p = {
     ...emptyPresentation,
     ...value,
@@ -84,6 +92,55 @@ export default function BotAppearanceEditor({
   };
   const change = <K extends keyof BotPresentation>(key: K, next: BotPresentation[K]) =>
     onChange({ ...p, [key]: next });
+  const imageField = (key: 'welcomeImage' | 'plansImage', fallback: string) => (
+    <div className="bot-field">
+      <label htmlFor={`bot-${key}`}>{t(`botBanners.${key}`)}</label>
+      <img className="bot-banner-preview" src={p[key] || fallback} alt={t(`botBanners.${key}`)} />
+      <input
+        id={`bot-${key}`}
+        type="file"
+        accept="image/png,image/jpeg"
+        disabled={readingImage || saving}
+        onChange={async (event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (!file) return;
+          setImageError('');
+          if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 1024 * 1024) {
+            setImageError(t('botBanners.invalid'));
+            return;
+          }
+          try {
+            setReadingImage(true);
+            const bitmap = await createImageBitmap(file);
+            const valid =
+              bitmap.width <= 4096 &&
+              bitmap.height <= 4096 &&
+              bitmap.width <= 20 * bitmap.height &&
+              bitmap.height <= 20 * bitmap.width;
+            bitmap.close();
+            if (!valid) throw new Error('dimensions');
+            const reader = new FileReader();
+            reader.onerror = () => {
+              setImageError(t('botBanners.invalid'));
+              setReadingImage(false);
+            };
+            reader.onload = () => {
+              onChange({ ...currentValue.current, [key]: String(reader.result) });
+              setReadingImage(false);
+            };
+            reader.readAsDataURL(file);
+          } catch {
+            setReadingImage(false);
+            setImageError(t('botBanners.invalid'));
+          }
+        }}
+      />
+      <Button disabled={!p[key] || readingImage || saving} onClick={() => change(key, '')}>
+        {t('botBanners.reset')}
+      </Button>
+    </div>
+  );
   const label = (action: (typeof actions)[number]) =>
     p.labels[`${language}:${action}`]?.trim() || fallbackLabels[language][action];
   const buttonStyle = (key: string) =>
@@ -141,6 +198,15 @@ export default function BotAppearanceEditor({
   return (
     <div className="bot-design-grid">
       <div className="bot-design-controls">
+        <Card title={t('botBanners.title')}>
+          <p>{t('botBanners.help')}</p>
+          <p>{t('botBanners.dimensions')}</p>
+          {imageError && <Alert type="error" title={imageError} showIcon />}
+          <div className="bot-field-grid">
+            {imageField('welcomeImage', welcomeBanner)}
+            {imageField('plansImage', germanyBanner)}
+          </div>
+        </Card>
         <Card title={t('pages.telegramBot.design.identity')}>
           <div className="bot-field-grid">
             {textField('brandName', 80)}
@@ -289,7 +355,7 @@ export default function BotAppearanceEditor({
           <p className="bot-field-help">{t('pages.telegramBot.design.localStyle')}</p>
         </Card>
         <div className="bot-save-bar">
-          <Button type="primary" loading={saving} onClick={onSave}>
+          <Button type="primary" loading={saving || readingImage} onClick={onSave}>
             {t('pages.telegramBot.design.save')}
           </Button>
         </div>
@@ -317,7 +383,11 @@ export default function BotAppearanceEditor({
           </div>
           <div className="bot-chat">
             <div className="bot-chat-bubble">
-              <img className="bot-banner-preview" src={welcomeBanner} alt="VPN شاپ" />
+              <img
+                className="bot-banner-preview"
+                src={p.welcomeImage || welcomeBanner}
+                alt={t('botBanners.welcomeImage')}
+              />
               {p.brandName && <strong>{p.brandName}</strong>}
               <p>
                 {(language === 'en' ? p.welcomeEN : welcome) ||
@@ -351,8 +421,8 @@ export default function BotAppearanceEditor({
             <div className="bot-phone-menu bot-plan-preview" dir="ltr">
               <img
                 className="bot-banner-preview"
-                src={germanyBanner}
-                alt={language === 'fa' ? 'آلمان' : 'Germany'}
+                src={p.plansImage || germanyBanner}
+                alt={t('botBanners.plansImage')}
               />
               <div className="bot-phone-menu-row">
                 {(language === 'fa'

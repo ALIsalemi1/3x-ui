@@ -2085,6 +2085,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "menuLayout": {
         "type": "string"
       },
+      "plansImage": {
+        "type": "string"
+      },
       "supportURL": {
         "type": "string"
       },
@@ -2092,6 +2095,9 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "string"
       },
       "welcomeEN": {
+        "type": "string"
+      },
+      "welcomeImage": {
         "type": "string"
       }
     },
@@ -2105,9 +2111,11 @@ export const SCHEMAS: Record<string, unknown> = {
       "hideTutorial",
       "labels",
       "menuLayout",
+      "plansImage",
       "supportURL",
       "tutorialURL",
-      "welcomeEN"
+      "welcomeEN",
+      "welcomeImage"
     ],
     "type": "object"
   },

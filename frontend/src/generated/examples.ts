@@ -421,9 +421,11 @@ export const EXAMPLES: Record<string, unknown> = {
       "hideTutorial": false,
       "labels": {},
       "menuLayout": "",
+      "plansImage": "",
       "supportURL": "",
       "tutorialURL": "",
-      "welcomeEN": ""
+      "welcomeEN": "",
+      "welcomeImage": ""
     },
     "referralEnabled": false,
     "referralKind": "flat",
@@ -521,9 +523,11 @@ export const EXAMPLES: Record<string, unknown> = {
     "hideTutorial": false,
     "labels": {},
     "menuLayout": "",
+    "plansImage": "",
     "supportURL": "",
     "tutorialURL": "",
-    "welcomeEN": ""
+    "welcomeEN": "",
+    "welcomeImage": ""
   },
   "BotRedeemCode": {
     "amountToman": 0,

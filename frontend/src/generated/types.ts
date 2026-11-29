@@ -508,9 +508,11 @@ export interface BotPresentation {
   hideTutorial: boolean;
   labels: Record<string, string>;
   menuLayout: string;
+  plansImage: string;
   supportURL: string;
   tutorialURL: string;
   welcomeEN: string;
+  welcomeImage: string;
 }
 
 export interface BotRedeemCode {

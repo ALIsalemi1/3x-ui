@@ -2111,6 +2111,9 @@
           "menuLayout": {
             "type": "string"
           },
+          "plansImage": {
+            "type": "string"
+          },
           "supportURL": {
             "type": "string"
           },
@@ -2118,6 +2121,9 @@
             "type": "string"
           },
           "welcomeEN": {
+            "type": "string"
+          },
+          "welcomeImage": {
             "type": "string"
           }
         },
@@ -2131,9 +2137,11 @@
           "hideTutorial",
           "labels",
           "menuLayout",
+          "plansImage",
           "supportURL",
           "tutorialURL",
-          "welcomeEN"
+          "welcomeEN",
+          "welcomeImage"
         ],
         "type": "object"
       },

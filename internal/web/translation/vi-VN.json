@@ -1,4 +1,13 @@
 {
+  "botBanners": {
+    "title": "Bot images",
+    "welcomeImage": "Welcome image",
+    "plansImage": "Plans banner",
+    "help": "Choose your own images or keep the built-in defaults. Save changes to apply them to new bot messages.",
+    "dimensions": "Recommended: 1280 × 720 pixels (16:9). JPG or PNG, up to 1 MiB per image. Maximum dimensions: 4096 × 4096 pixels.",
+    "reset": "Restore default image",
+    "invalid": "Choose a valid JPG or PNG up to 1 MiB, with dimensions up to 4096 × 4096 and an aspect ratio no greater than 20:1."
+  },
   "atelier": {
     "console": "BẢNG ĐIỀU KHIỂN MẠNG",
     "overview": "Tổng quan mạng",

@@ -1,6 +1,10 @@
 package panel
 
 import (
+	"bytes"
+	"encoding/base64"
+	"image"
+	"image/png"
 	"strings"
 	"testing"
 
@@ -12,6 +16,12 @@ func TestBotPresentationPersistsWithoutReplacingTokenOrOtherOwners(t *testing.T)
 	svc := BotService{}
 	p := &model.BotPresentation{BrandName: "Salemi", WelcomeEN: "Welcome aboard", Announcement: "New plans", MenuLayout: "compact", DefaultLanguage: "en", SupportURL: "https://t.me/support", Labels: map[string]string{"en:buy": "Browse plans"}}
 	p.ButtonStyles = map[string]string{"buy": "danger", "subs": "default", "lang:en": "success", "plan:12": "primary", "plans:header": "danger", "plans:back": "default"}
+	var photo bytes.Buffer
+	if err := png.Encode(&photo, image.NewRGBA(image.Rect(0, 0, 16, 9))); err != nil {
+		t.Fatal(err)
+	}
+	p.WelcomeImage = "data:image/png;base64," + base64.StdEncoding.EncodeToString(photo.Bytes())
+	p.PlansImage = p.WelcomeImage
 	if _, err := svc.SaveConfig(1, BotConfigInput{Token: "saved-token", Presentation: p}); err != nil {
 		t.Fatal(err)
 	}
@@ -34,12 +44,18 @@ func TestBotPresentationPersistsWithoutReplacingTokenOrOtherOwners(t *testing.T)
 			t.Fatalf("lost button style %s", key)
 		}
 	}
+	if got.Presentation.WelcomeImage != p.WelcomeImage || got.Presentation.PlansImage != p.PlansImage {
+		t.Fatal("lost saved banner images")
+	}
 	other, err := svc.GetConfig(2)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if other.Presentation.BrandName != "Other shop" {
 		t.Fatal("modified another owner's shop")
+	}
+	if other.Presentation.WelcomeImage != "" || other.Presentation.PlansImage != "" {
+		t.Fatal("banner images leaked to another owner")
 	}
 }
 
