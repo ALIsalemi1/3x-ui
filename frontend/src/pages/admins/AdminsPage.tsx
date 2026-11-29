@@ -27,6 +27,7 @@ import {
 import {
   DeleteOutlined,
   EditOutlined,
+  SearchOutlined,
   PlusOutlined,
   ReloadOutlined,
   CopyOutlined,
@@ -103,6 +104,13 @@ export default function AdminsPage() {
   const { isMobile } = useMediaQuery();
   const [messageApi, messageContextHolder] = message.useMessage();
   const [resellers, setResellers] = useState<ResellerInfo[]>([]);
+  const [adminSearch, setAdminSearch] = useState('');
+  const filteredResellers = useMemo(() => {
+    const query = adminSearch.trim().toLocaleLowerCase();
+    return query
+      ? resellers.filter((admin) => admin.username.toLocaleLowerCase().includes(query))
+      : resellers;
+  }, [adminSearch, resellers]);
   const [fetched, setFetched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState('');
@@ -737,9 +745,23 @@ export default function AdminsPage() {
                         </Button>
                       }
                     >
+                      <Input
+                        value={adminSearch}
+                        onChange={(event) => setAdminSearch(event.target.value)}
+                        placeholder={`${t('search')} · ${t('username')}`}
+                        aria-label={`${t('search')} · ${t('username')}`}
+                        prefix={<SearchOutlined />}
+                        allowClear
+                        style={{ width: '100%', maxWidth: 360, marginBottom: 16 }}
+                      />
                       {isMobile ? (
                         <div className="reseller-mobile-list">
-                          {resellers.map((record) => (
+                          {filteredResellers.length === 0 && (
+                            <div role="status" style={{ padding: 24, textAlign: 'center' }}>
+                              {t('noData')}
+                            </div>
+                          )}
+                          {filteredResellers.map((record) => (
                             <Card
                               key={record.id}
                               size="small"
@@ -790,7 +812,7 @@ export default function AdminsPage() {
                       ) : (
                         <Table
                           scroll={{ x: 960 }}
-                          dataSource={resellers}
+                          dataSource={filteredResellers}
                           columns={columns}
                           rowKey="id"
                           loading={loading}
