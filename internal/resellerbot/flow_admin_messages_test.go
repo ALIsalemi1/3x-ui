@@ -15,6 +15,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+
 	"github.com/mymmrac/telego"
 )
 
@@ -131,7 +132,7 @@ func TestAdminMessagesPreviewConfirmationAndIsolation(t *testing.T) {
 			t.Fatalf("cross-shop or opted-out delivery: %+v", req)
 		}
 	}
-	if !strings.Contains(strings.Join(reports, "\n"), "✅ موفق: 1\n❌ ناموفق: 1\n⏳ ارسال‌نشده: 0\n🔕 اعلان خاموش: 1") {
+	if !strings.Contains(strings.Join(reports, "\n"), "✅ موفق: 1\n❌ ناموفق: 1\n⏳ ارسال\u200cنشده: 0\n🔕 اعلان خاموش: 1") {
 		t.Fatalf("missing delivery report: %v", reports)
 	}
 	inst.handleAdminMessageCallback(adminID, "mail:send:"+token)

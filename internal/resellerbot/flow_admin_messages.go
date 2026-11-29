@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+
 	"github.com/mymmrac/telego"
 	"github.com/mymmrac/telego/telegoapi"
 	tu "github.com/mymmrac/telego/telegoutil"
@@ -79,10 +80,10 @@ func (inst *botInstance) handleAdminMessaging(message telego.Message) bool {
 		inst.mailMu.Unlock()
 		if text == "✉️ پیام به کاربر" {
 			inst.states.set(chatID, "admin:recipient")
-			inst.send(chatID, "✉️ شناسهٔ عددی تلگرام یا @نام‌کاربری مشتری همین فروشگاه را بفرستید.", adminMessageButtons("compose", false))
+			inst.send(chatID, "✉️ شناسهٔ عددی تلگرام یا @نام\u200cکاربری مشتری همین فروشگاه را بفرستید.", adminMessageButtons("compose", false))
 		} else {
 			inst.states.set(chatID, "admin:compose:all")
-			inst.send(chatID, "📢 پیام همگانی\n\nمتن، عکس، ویدیو یا فایل را در یک پیام بفرستید. ابتدا پیش‌نمایش می‌بینید؛ ارسال فقط پس از تأیید شما انجام می‌شود. مشتریانی که اعلان‌ها را خاموش کرده‌اند کنار گذاشته می‌شوند.", adminMessageButtons("compose", false))
+			inst.send(chatID, "📢 پیام همگانی\n\nمتن، عکس، ویدیو یا فایل را در یک پیام بفرستید. ابتدا پیش\u200cنمایش می\u200cبینید؛ ارسال فقط پس از تأیید شما انجام می\u200cشود. مشتریانی که اعلان\u200cها را خاموش کرده\u200cاند کنار گذاشته می\u200cشوند.", adminMessageButtons("compose", false))
 		}
 		return true
 	}
@@ -99,7 +100,7 @@ func (inst *botInstance) handleAdminMessaging(message telego.Message) bool {
 		return text == "/cancel"
 	}
 	if state == "admin:preview" {
-		inst.send(chatID, "برای ارسال، دکمهٔ تأیید پیش‌نمایش را بزنید؛ برای تغییر پیام، ابتدا لغو کنید.")
+		inst.send(chatID, "برای ارسال، دکمهٔ تأیید پیش\u200cنمایش را بزنید؛ برای تغییر پیام، ابتدا لغو کنید.")
 		return true
 	}
 	customers, err := botSvc.ListCustomers(inst.ownerId)
@@ -110,18 +111,18 @@ func (inst *botInstance) handleAdminMessaging(message telego.Message) bool {
 	if state == "admin:recipient" {
 		ids, _ := adminMessageRecipients(customers, text, chatID)
 		if text == "" || text == "all" || len(ids) != 1 {
-			inst.send(chatID, "این مشتری پیدا نشد. شناسهٔ عددی یا @نام‌کاربری مشتری همین فروشگاه را بفرستید.")
+			inst.send(chatID, "این مشتری پیدا نشد. شناسهٔ عددی یا @نام\u200cکاربری مشتری همین فروشگاه را بفرستید.")
 			return true
 		}
 		inst.states.set(chatID, "admin:compose:"+strconv.FormatInt(ids[0], 10))
-		inst.send(chatID, "پیام موردنظر را در یک پیام بفرستید؛ قبل از ارسال، پیش‌نمایش و تأیید خواهید داشت.", adminMessageButtons("compose", false))
+		inst.send(chatID, "پیام موردنظر را در یک پیام بفرستید؛ قبل از ارسال، پیش\u200cنمایش و تأیید خواهید داشت.", adminMessageButtons("compose", false))
 		return true
 	}
 	if !strings.HasPrefix(state, "admin:compose:") {
 		return false
 	}
 	if message.MediaGroupID != "" || (message.Text == "" && len(message.Photo) == 0 && message.Video == nil && message.Document == nil && message.Animation == nil && message.Voice == nil && message.Audio == nil && message.Sticker == nil) {
-		inst.send(chatID, "متن، عکس، ویدیو یا فایل را به‌صورت یک پیام بفرستید؛ آلبوم چندتایی پشتیبانی نمی‌شود.")
+		inst.send(chatID, "متن، عکس، ویدیو یا فایل را به\u200cصورت یک پیام بفرستید؛ آلبوم چندتایی پشتیبانی نمی\u200cشود.")
 		return true
 	}
 	target := strings.TrimPrefix(state, "admin:compose:")
@@ -135,14 +136,14 @@ func (inst *botInstance) handleAdminMessaging(message telego.Message) bool {
 	defer cancel()
 	// Telegram copies the original entities/caption/media; no HTML reconstruction.
 	if _, err := inst.bot.CopyMessage(ctx, &telego.CopyMessageParams{ChatID: tu.ID(chatID), FromChatID: tu.ID(chatID), MessageID: message.MessageID}); err != nil {
-		inst.send(chatID, "پیش‌نمایش این پیام ساخته نشد. پیام دیگری بفرستید؛ چیزی برای مشتریان ارسال نشده است.")
+		inst.send(chatID, "پیش\u200cنمایش این پیام ساخته نشد. پیام دیگری بفرستید؛ چیزی برای مشتریان ارسال نشده است.")
 		return true
 	}
 	inst.mailMu.Lock()
 	inst.mailDraft = draft
 	inst.mailMu.Unlock()
 	inst.states.set(chatID, "admin:preview")
-	inst.send(chatID, fmt.Sprintf("👁 پیش‌نمایش پیام بالا\n\nمخاطبان: %d نفر\nکنارگذاشته‌شده به‌دلیل خاموش‌بودن اعلان‌ها: %d نفر\n\nتا تأیید نکنید، پیامی ارسال نمی‌شود. اعتبار پیش‌نمایش: ۱۵ دقیقه.", len(ids), skipped), adminMessageButtons(draft.token, true))
+	inst.send(chatID, fmt.Sprintf("👁 پیش\u200cنمایش پیام بالا\n\nمخاطبان: %d نفر\nکنارگذاشته\u200cشده به\u200cدلیل خاموش\u200cبودن اعلان\u200cها: %d نفر\n\nتا تأیید نکنید، پیامی ارسال نمی\u200cشود. اعتبار پیش\u200cنمایش: ۱۵ دقیقه.", len(ids), skipped), adminMessageButtons(draft.token, true))
 	return true
 }
 
@@ -159,7 +160,7 @@ func (inst *botInstance) handleAdminMessageCallback(chatID int64, data string) {
 		if inst.mailCancel != nil && inst.mailToken == parts[2] {
 			inst.mailCancel()
 			inst.mailMu.Unlock()
-			inst.send(chatID, "توقف درخواست شد؛ پیام‌های ارسال‌شده قابل بازپس‌گیری نیستند. گزارش نهایی ارسال می‌شود.")
+			inst.send(chatID, "توقف درخواست شد؛ پیام\u200cهای ارسال\u200cشده قابل بازپس\u200cگیری نیستند. گزارش نهایی ارسال می\u200cشود.")
 			return
 		}
 		if inst.mailCancel == nil && ((inst.mailDraft != nil && inst.mailDraft.token == parts[2]) || (inst.mailDraft == nil && parts[2] == "compose")) {
@@ -175,7 +176,7 @@ func (inst *botInstance) handleAdminMessageCallback(chatID int64, data string) {
 	draft := inst.mailDraft
 	if parts[1] != "send" || draft == nil || draft.chatID != chatID || draft.token != parts[2] || inst.mailCancel != nil || time.Now().After(draft.expires) {
 		inst.mailMu.Unlock()
-		inst.send(chatID, "این پیش‌نمایش منقضی شده یا قبلاً استفاده شده است. از منوی ادمین پیام جدید بسازید.")
+		inst.send(chatID, "این پیش\u200cنمایش منقضی شده یا قبلاً استفاده شده است. از منوی ادمین پیام جدید بسازید.")
 		return
 	}
 	parent := inst.ctx
@@ -187,7 +188,7 @@ func (inst *botInstance) handleAdminMessageCallback(chatID int64, data string) {
 	inst.wg.Add(1)
 	inst.mailMu.Unlock()
 	inst.states.clear(chatID)
-	inst.send(chatID, "ارسال شروع شد؛ در پایان گزارش نتیجه می‌گیرید.", adminMessageButtons(draft.token, false))
+	inst.send(chatID, "ارسال شروع شد؛ در پایان گزارش نتیجه می\u200cگیرید.", adminMessageButtons(draft.token, false))
 	go func() {
 		defer inst.wg.Done()
 		defer cancel()
@@ -248,5 +249,5 @@ func (inst *botInstance) runAdminMessage(ctx context.Context, draft *adminMessag
 			break
 		}
 	}
-	inst.send(draft.chatID, fmt.Sprintf("📊 گزارش ارسال\n\n✅ موفق: %d\n❌ ناموفق: %d\n⏳ ارسال‌نشده: %d\n🔕 اعلان خاموش: %d", delivered, failed, len(draft.recipients)-processed, draft.skipped), adminMenuKeyboard())
+	inst.send(draft.chatID, fmt.Sprintf("📊 گزارش ارسال\n\n✅ موفق: %d\n❌ ناموفق: %d\n⏳ ارسال\u200cنشده: %d\n🔕 اعلان خاموش: %d", delivered, failed, len(draft.recipients)-processed, draft.skipped), adminMenuKeyboard())
 }
