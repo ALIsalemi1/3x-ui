@@ -1,4 +1,13 @@
 {
+  "atelier": {
+    "console": "BẢNG ĐIỀU KHIỂN MẠNG",
+    "overview": "Tổng quan mạng",
+    "overviewDescription": "Hạ tầng của bạn. Góc nhìn rõ ràng hơn.",
+    "telemetry": "GIÁM SÁT TRỰC TIẾP",
+    "loginHeadline": "Góc nhìn rõ hơn.\nKiểm soát toàn diện.",
+    "loginDescription": "Một không gian thống nhất cho mạng, kết nối và khách hàng của bạn.",
+    "loginFootnote": "Mạng của bạn. Không gian của bạn."
+  },
   "username": "Tên người dùng",
   "password": "Mật khẩu",
   "login": "Đăng nhập",
@@ -131,7 +140,6 @@
   },
   "pages": {
     "login": {
-      "hello": "Xin chào",
       "title": "Chào mừng",
       "loginAgain": "Thời hạn đăng nhập đã hết. Vui lòng đăng nhập lại.",
       "toasts": {

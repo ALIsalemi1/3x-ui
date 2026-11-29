@@ -1,4 +1,13 @@
 {
+  "atelier": {
+    "console": "CONSOLE DE REDE",
+    "overview": "Visão geral da rede",
+    "overviewDescription": "Sua infraestrutura. Uma perspectiva mais clara.",
+    "telemetry": "TELEMETRIA AO VIVO",
+    "loginHeadline": "Uma visão mais clara.\nControle completo.",
+    "loginDescription": "Um espaço unificado para sua rede, conexões e clientes.",
+    "loginFootnote": "Sua rede. Seu espaço de trabalho."
+  },
   "username": "Nome de Usuário",
   "password": "Senha",
   "login": "Entrar",
@@ -131,7 +140,6 @@
   },
   "pages": {
     "login": {
-      "hello": "Olá",
       "title": "Bem-vindo",
       "loginAgain": "Sua sessão expirou, faça login novamente",
       "toasts": {

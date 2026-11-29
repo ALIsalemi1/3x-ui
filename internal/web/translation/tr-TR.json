@@ -1,4 +1,13 @@
 {
+  "atelier": {
+    "console": "AĞ KONSOLU",
+    "overview": "Ağa genel bakış",
+    "overviewDescription": "Altyapınız. Daha net bir bakış.",
+    "telemetry": "CANLI TELEMETRİ",
+    "loginHeadline": "Daha net bir bakış.\nTam kontrol.",
+    "loginDescription": "Ağınız, bağlantılarınız ve müşterileriniz için tek bir çalışma alanı.",
+    "loginFootnote": "Sizin ağınız. Sizin çalışma alanınız."
+  },
   "username": "Kullanıcı Adı",
   "password": "Şifre",
   "login": "Giriş Yap",
@@ -131,7 +140,6 @@
   },
   "pages": {
     "login": {
-      "hello": "Merhaba",
       "title": "Hoş Geldiniz",
       "loginAgain": "Oturum süreniz doldu, lütfen tekrar giriş yapın.",
       "toasts": {

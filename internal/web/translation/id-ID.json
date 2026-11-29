@@ -1,4 +1,13 @@
 {
+  "atelier": {
+    "console": "KONSOL JARINGAN",
+    "overview": "Ringkasan jaringan",
+    "overviewDescription": "Infrastruktur Anda. Perspektif yang lebih jelas.",
+    "telemetry": "TELEMETRI LANGSUNG",
+    "loginHeadline": "Pandangan lebih jelas.\nKendali penuh.",
+    "loginDescription": "Satu ruang kerja untuk jaringan, koneksi, dan klien Anda.",
+    "loginFootnote": "Jaringan Anda. Ruang kerja Anda."
+  },
   "username": "Nama Pengguna",
   "password": "Kata Sandi",
   "login": "Masuk",
@@ -131,7 +140,6 @@
   },
   "pages": {
     "login": {
-      "hello": "Halo",
       "title": "Selamat Datang",
       "loginAgain": "Sesi Anda telah berakhir, harap masuk kembali",
       "toasts": {

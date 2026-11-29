@@ -1,4 +1,13 @@
 {
+  "atelier": {
+    "console": "網路控制台",
+    "overview": "網路總覽",
+    "overviewDescription": "您的基礎設施，更清晰的視角。",
+    "telemetry": "即時監控",
+    "loginHeadline": "視野更清晰。\n掌控更全面。",
+    "loginDescription": "在統一的工作空間中管理網路、連線和客戶。",
+    "loginFootnote": "您的網路，您的工作空間。"
+  },
   "username": "使用者名稱",
   "password": "密碼",
   "login": "登入",
@@ -131,7 +140,6 @@
   },
   "pages": {
     "login": {
-      "hello": "你好",
       "title": "歡迎",
       "loginAgain": "登入時效已過，請重新登入",
       "toasts": {
