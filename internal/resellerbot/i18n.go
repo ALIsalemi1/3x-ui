@@ -35,6 +35,15 @@ func t(lang, key string, args ...any) string {
 
 var catalog = map[string]map[string]string{
 	langFA: {
+		"chooseRenewalPlan":    "پلن تمدید را انتخاب کنید؛ حجم و زمان بستهٔ انتخابی به همین سرویس اضافه می‌شود. پلن‌های بزرگ‌تر فقط با ورودی‌های یکسان نمایش داده می‌شوند.",
+		"noRenewalPlans":       "در حال حاضر پلن سازگاری برای تمدید موجود نیست؛ با پشتیبانی تماس بگیرید.",
+		"subscriptionReminder": "🔔 یادآوری اشتراک %s",
+		"expiryReminder":       "⏳ کمتر از ۲۴ ساعت تا پایان اعتبار باقی مانده است.",
+		"quotaReminder":        "📉 حجم باقی‌مانده به ۲۰٪ یا کمتر رسیده است: %s",
+		"salesToday":           "فروش امروز: %s تومان | خرید: %d | تمدید: %d",
+		"salesMonth":           "فروش این ماه: %s تومان | خرید: %d | تمدید: %d",
+		"activeCustomers":      "مشتریان فعال: %d",
+
 		"trialActivated": "✅ اشتراک آزمایشی شما آماده است.\nاز لینک یا کانفیگ زیر برای اتصال استفاده کنید.",
 
 		"planLocation": "🇩🇪 آلمان",
@@ -172,6 +181,15 @@ var catalog = map[string]map[string]string{
 		"statsRevenue":          "💰 درآمد: %d تومان",
 	},
 	langEN: {
+		"chooseRenewalPlan":    "Choose a renewal package. Its traffic and duration will be added to this service. Larger plans are available when they use the same inbounds.",
+		"noRenewalPlans":       "No compatible renewal package is available. Please contact support.",
+		"subscriptionReminder": "🔔 Subscription reminder: %s",
+		"expiryReminder":       "⏳ Your subscription expires within 24 hours.",
+		"quotaReminder":        "📉 Your remaining traffic is 20% or less: %s",
+		"salesToday":           "Today: %s Toman | Purchases: %d | Renewals: %d",
+		"salesMonth":           "This month: %s Toman | Purchases: %d | Renewals: %d",
+		"activeCustomers":      "Active customers: %d",
+
 		"trialActivated": "✅ Your free trial is ready.\nUse the subscription or connection link below to connect.",
 
 		"planLocation": "🇩🇪 Germany",

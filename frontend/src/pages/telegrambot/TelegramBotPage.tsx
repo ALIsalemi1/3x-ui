@@ -1,3 +1,4 @@
+import BotSalesReport from './BotSalesReport';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -950,6 +951,11 @@ export default function TelegramBotPage() {
 
   const tabItems = [
     {
+      key: 'sales-report',
+      label: t('pages.telegramBot.sales.title'),
+      children: <BotSalesReport />,
+    },
+    {
       key: 'appearance',
       label: t('pages.telegramBot.design.appearance'),
       children: (
@@ -1003,6 +1009,18 @@ export default function TelegramBotPage() {
                   <Switch checked={enabledInput} onChange={setEnabledInput} />
                   <span>{t('enabled', 'Enabled')}</span>
                 </Space>
+                <Space align="center">
+                  <Switch
+                    checked={!presentation.disableReminders}
+                    onChange={(checked) =>
+                      setPresentation((p) => ({ ...p, disableReminders: !checked }))
+                    }
+                  />
+                  <span>{t('pages.telegramBot.reminders.title')}</span>
+                </Space>
+                <Typography.Text type="secondary">
+                  {t('pages.telegramBot.reminders.help')}
+                </Typography.Text>
                 <Button type="primary" loading={savingConfig} onClick={handleSaveConfig} block>
                   {t('save', 'Save')}
                 </Button>

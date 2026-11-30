@@ -2066,6 +2066,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "defaultLanguage": {
         "type": "string"
       },
+      "disableReminders": {
+        "type": "boolean"
+      },
       "hideSupport": {
         "type": "boolean"
       },
@@ -2105,6 +2108,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "brandName",
       "buttonStyles",
       "defaultLanguage",
+      "disableReminders",
       "hideSupport",
       "hideTrial",
       "hideTutorial",
@@ -2180,7 +2184,6 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "integer"
       },
       "lastAutoRenewAttempt": {
-        "description": "LastAutoRenewAttempt bounds the auto-renew cron to one attempt (success\nor failure) per subscription per day, so a persistently low wallet\nbalance can't spam the buyer every cron tick.",
         "format": "int64",
         "type": "integer"
       },

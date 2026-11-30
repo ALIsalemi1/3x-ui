@@ -2936,8 +2936,16 @@ export const sections: readonly Section[] = [
     id: 'telegram-bot',
     title: 'Telegram Sales Bot',
     description:
-      "Self-service configuration for a per-owner Telegram bot that sells plans to buyers, with manual payment review (card-to-card, crypto). Every endpoint is scoped to the authenticated caller's own bot - there is no admin-only variant. Available to logged-in users, including resellers, only after the main admin enables resellerBotEnable in Telegram settings. Disabled by default; endpoints return HTTP 503 while disabled.",
+      "Self-service configuration for a per-owner Telegram bot that sells plans to buyers, with manual payment review (card-to-card, crypto). Endpoints are scoped to the caller's own bot; the sales-report endpoint returns all shop reports to an admin and only the caller's report to a reseller. Available to logged-in users, including resellers, only after the main admin enables resellerBotEnable in Telegram settings. Disabled by default; endpoints return HTTP 503 while disabled.",
     endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/bot/sales-report',
+        summary:
+          'Approved paid package sales for today and the current calendar month in the panel timezone. Excludes wallet top-ups and free trials. Admins receive all shop owners; resellers receive only their own report.',
+        response:
+          '{"success":true,"obj":[{"ownerId":1,"username":"shop","today":{"revenueToman":0,"purchases":0,"renewals":0},"month":{"revenueToman":0,"purchases":0,"renewals":0},"activeCustomers":0,"timezone":"Asia/Tehran"}]}',
+      },
       {
         method: 'GET',
         path: '/panel/api/bot/config',

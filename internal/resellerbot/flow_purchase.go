@@ -135,12 +135,21 @@ func (inst *botInstance) handleRenew(chatID, buyerTgID int64, buyerUsername, sub
 	if err != nil {
 		return
 	}
-	order, err := botSvc.CreateRenewalOrder(inst.ownerId, subID, buyerTgID, buyerUsername, 0, "")
+	plans, err := botSvc.RenewalPlans(inst.ownerId, subID, buyerTgID)
 	if err != nil {
 		inst.send(chatID, t(lang, "error"))
 		return
 	}
-	inst.sendInvoiceCard(chatID, order.Id, lang)
+	if len(plans) == 0 {
+		inst.send(chatID, t(lang, "noRenewalPlans"))
+		return
+	}
+	rows := make([][]telego.InlineKeyboardButton, 0, len(plans))
+	for _, plan := range plans {
+		label := fmt.Sprintf("%s | %s", plan.Name, t(lang, "planPrice", planPriceAmount(plan.PriceToman)))
+		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(label).WithCallbackData(fmt.Sprintf("renewplan:%d:%d", subID, plan.Id))))
+	}
+	inst.send(chatID, t(lang, "chooseRenewalPlan"), tu.InlineKeyboard(rows...))
 }
 
 func (inst *botInstance) handleTrial(chatID, buyerTgID int64, buyerUsername, lang string) {
@@ -381,4 +390,18 @@ func (inst *botInstance) handleProofMessage(message telego.Message, orderIDStr, 
 	inst.states.clear(message.Chat.ID)
 	inst.send(message.Chat.ID, t(lang, "proofReceived"))
 	inst.notifyOwnerPendingReview(orderID)
+}
+
+func (inst *botInstance) handleRenewPlan(chatID, buyerID int64, username, subIDStr, planIDStr, lang string) {
+	subID, e1 := strconv.Atoi(subIDStr)
+	planID, e2 := strconv.Atoi(planIDStr)
+	if e1 != nil || e2 != nil {
+		return
+	}
+	order, err := botSvc.CreateRenewalPlanOrder(inst.ownerId, subID, planID, buyerID, username)
+	if err != nil {
+		inst.send(chatID, t(lang, "error"))
+		return
+	}
+	inst.sendInvoiceCard(chatID, order.Id, lang)
 }

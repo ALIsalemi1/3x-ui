@@ -60,9 +60,9 @@ jobs:
           npm run build
         working-directory: frontend
 
-      - name: Test bot presentation and plan selection
+      - name: Test shop delivery, reminders, renewal and reporting
         if: matrix.platform == 'amd64'
-        run: go test ./internal/resellerbot ./internal/web/service/panel ./internal/sub -run 'Test(Plan|Shop|BotPresentation|Banner|Trial|AdminMessage|SubscriptionAssets)' -count=1
+        run: go test ./internal/resellerbot ./internal/web/service/panel ./internal/web/controller ./internal/database ./internal/sub -run 'Test(Plan|Shop|BotPresentation|Banner|Trial|AdminMessage|SubscriptionAssets|Bot(Reminder|Sales|Renewal)|SubscriptionReminder|LegacyBotSubscription|ApproveOrder_Success)' -count=1
 
       - name: Build 3X-UI
         run: |

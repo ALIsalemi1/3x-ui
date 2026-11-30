@@ -530,6 +530,7 @@ export const BotPresentationSchema = z.object({
   brandName: z.string(),
   buttonStyles: z.record(z.string(), z.string()),
   defaultLanguage: z.string(),
+  disableReminders: z.boolean(),
   hideSupport: z.boolean(),
   hideTrial: z.boolean(),
   hideTutorial: z.boolean(),

@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/resellerbot"
@@ -40,6 +41,7 @@ func (a *ResellerBotController) initRouter(g *gin.RouterGroup) {
 	})
 
 	g.GET("/config", a.getConfig)
+	g.GET("/sales-report", a.salesReport)
 	g.POST("/config", a.saveConfig)
 	g.POST("/config/link-code", a.generateLinkCode)
 
@@ -514,4 +516,19 @@ func (a *ResellerBotController) adjustCustomerWallet(c *gin.Context) {
 		return
 	}
 	jsonMsg(c, "success", nil)
+}
+
+func (a *ResellerBotController) salesReport(c *gin.Context) {
+	user := session.GetLoginUser(c)
+	if user.Role == "admin" {
+		reports, err := a.botService.SalesReports(time.Now())
+		jsonObj(c, reports, err)
+		return
+	}
+	report, err := a.botService.SalesReport(user.Id, time.Now())
+	if err != nil {
+		jsonObj(c, nil, err)
+		return
+	}
+	jsonObj(c, []panel.BotSalesReport{*report}, nil)
 }

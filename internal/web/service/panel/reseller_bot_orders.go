@@ -231,6 +231,10 @@ func (s *BotService) settleOrder(order *model.BotOrder) (string, error) {
 		if err := database.GetDB().First(plan, order.PlanId).Error; err != nil {
 			return "", err
 		}
+		current, err := s.GetPlan(order.OwnerId, sub.PlanId)
+		if err != nil || sub.OwnerId != order.OwnerId || !compatibleRenewal(*current, *plan) || !allowedRenewalInbounds(order.OwnerId, plan.InboundIds) {
+			return "", errors.New("renewal plan unavailable")
+		}
 		inboundSvc := &service.InboundService{}
 		clientSvc := &service.ClientService{}
 		result, _, err := clientSvc.BulkAdjust(inboundSvc, []string{sub.ClientEmail}, plan.DurationDays, int64(plan.TrafficGB*bytesPerGB), "", nil, "")
@@ -241,6 +245,9 @@ func (s *BotService) settleOrder(order *model.BotOrder) (string, error) {
 			if skip.Email == sub.ClientEmail && !strings.Contains(skip.Reason, "unlimited") {
 				return "", errors.New("renewal failed: " + skip.Reason)
 			}
+		}
+		if err := database.GetDB().Model(sub).Updates(map[string]any{"plan_id": plan.Id, "reminder_flags": 0, "reminder_expiry": 0, "reminder_total": 0}).Error; err != nil {
+			return "", err
 		}
 		return sub.ClientEmail, nil
 

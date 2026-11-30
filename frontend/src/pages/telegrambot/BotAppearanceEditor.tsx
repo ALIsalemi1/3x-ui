@@ -8,6 +8,7 @@ import welcomeBanner from '../../../../internal/resellerbot/assets/welcome.png';
 import germanyBanner from '../../../../internal/resellerbot/assets/germany.png';
 
 export const emptyPresentation: BotPresentation = {
+  disableReminders: false,
   brandName: '',
   welcomeEN: '',
   announcement: '',

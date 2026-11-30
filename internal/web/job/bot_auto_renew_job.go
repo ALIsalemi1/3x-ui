@@ -29,6 +29,7 @@ func (j *BotAutoRenewJob) Run() {
 		return
 	}
 
+	defer resellerbot.SendSubscriptionReminders()
 	subs, err := j.botService.DueForAutoRenew(autoRenewWindowMs, autoRenewCooldownMs)
 	if err != nil {
 		logger.Warning("bot auto-renew job: failed to list due subscriptions:", err)

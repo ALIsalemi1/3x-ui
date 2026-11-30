@@ -2682,6 +2682,21 @@
         "labelKey": "invalid menu label key",
         "labelLength": "menu labels must be one line and at most 40 characters",
         "labelUnique": "menu labels must be unique within each language"
+      },
+      "sales": {
+        "title": "Sales report",
+        "owner": "Admin / reseller",
+        "today": "Today",
+        "month": "This month",
+        "revenue": "Sales (Toman)",
+        "purchases": "Purchases",
+        "renewals": "Renewals",
+        "activeCustomers": "Active customers",
+        "help": "Approved paid packages only; excludes wallet top-ups and free trials. Periods use the panel timezone:"
+      },
+      "reminders": {
+        "title": "Subscription reminders",
+        "help": "One reminder within 24 hours of expiry and one when remaining traffic reaches 20% or less. Checked every 30 minutes; customer notification preferences are respected."
       }
     }
   },

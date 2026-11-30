@@ -3,6 +3,7 @@ package resellerbot
 import (
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 
@@ -94,11 +95,17 @@ func (inst *botInstance) sendOwnerStats(chatID int64) {
 		inst.send(chatID, t(langFA, "error"))
 		return
 	}
-	text := fmt.Sprintf("%s\n%s\n%s\n%s",
+	text := fmt.Sprintf(
+		"%s\n%s\n%s\n%s",
 		t(langFA, "statsCustomers", stats.CustomerCount),
 		t(langFA, "statsApprovedOrders", stats.ApprovedOrders),
 		t(langFA, "statsPendingReview", stats.PendingReview),
 		t(langFA, "statsRevenue", stats.RevenueToman),
 	)
+	if report, err := botSvc.SalesReport(inst.ownerId, time.Now()); err == nil {
+		text += "\n\n" + t(langFA, "salesToday", planPriceAmount(report.Today.RevenueToman), report.Today.Purchases, report.Today.Renewals)
+		text += "\n" + t(langFA, "salesMonth", planPriceAmount(report.Month.RevenueToman), report.Month.Purchases, report.Month.Renewals)
+		text += "\n" + t(langFA, "activeCustomers", report.ActiveCustomers)
+	}
 	inst.send(chatID, text)
 }

@@ -503,6 +503,7 @@ export interface BotPresentation {
   brandName: string;
   buttonStyles: Record<string, string>;
   defaultLanguage: string;
+  disableReminders: boolean;
   hideSupport: boolean;
   hideTrial: boolean;
   hideTutorial: boolean;

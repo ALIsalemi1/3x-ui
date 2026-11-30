@@ -158,6 +158,38 @@ func TestApproveOrder_Success(t *testing.T) {
 	if client.ExpiryTime != wantExpiry {
 		t.Fatalf("client.ExpiryTime = %d, want %d (negative = start-after-first-use duration)", client.ExpiryTime, wantExpiry)
 	}
+	// Upgrade the existing service, preserving its link and client identity.
+	originalSubID := client.SubID
+	sub, err := svc.GetSubscriptionByEmail(reseller.Id, email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	larger := model.BotPlan{OwnerId: reseller.Id, Name: "larger", TrafficGB: 0.2, DurationDays: 60, PriceToman: 200000, InboundIds: []int{ib.Id}, Enabled: true}
+	if err := db.Create(&larger).Error; err != nil {
+		t.Fatal(err)
+	}
+	renewal, err := svc.CreateRenewalPlanOrder(reseller.Id, sub.Id, larger.Id, order.BuyerTgId, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(renewal).Update("status", model.BotOrderPendingReview).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, renewedEmail, err := svc.ApproveOrder(renewal.Id, reseller.Id); err != nil || renewedEmail != email {
+		t.Fatalf("upgrade email=%q err=%v", renewedEmail, err)
+	}
+	if err := db.Where("email = ?", email).First(client).Error; err != nil {
+		t.Fatal(err)
+	}
+	if client.SubID != originalSubID || client.TotalGB != 322122546 || client.ExpiryTime != -90*msPerDay {
+		t.Fatalf("upgrade changed identity or allowance: %+v", client)
+	}
+	if err := db.First(sub, sub.Id).Error; err != nil {
+		t.Fatal(err)
+	}
+	if sub.PlanId != larger.Id {
+		t.Fatalf("renewal did not adopt selected plan: %+v", sub)
+	}
 }
 
 func TestSavePlanRejectsInvalidTraffic(t *testing.T) {

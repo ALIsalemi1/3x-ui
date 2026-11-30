@@ -1320,6 +1320,9 @@ type BotSubscription struct {
 	// LastAutoRenewAttempt bounds the auto-renew cron to one attempt (success
 	// or failure) per subscription per day, so a persistently low wallet
 	// balance can't spam the buyer every cron tick.
+	ReminderFlags        int   `json:"-" gorm:"default:0"`
+	ReminderExpiry       int64 `json:"-" gorm:"default:0"`
+	ReminderTotal        int64 `json:"-" gorm:"default:0"`
 	LastAutoRenewAttempt int64 `json:"lastAutoRenewAttempt" gorm:"default:0"`
 	CreatedAt            int64 `json:"createdAt" gorm:"autoCreateTime:milli"`
 }

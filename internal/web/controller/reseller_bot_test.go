@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -155,5 +156,52 @@ func TestResellerBotController_SetPlanAndPaymentMethod_FormEncoded(t *testing.T)
 	}
 	if methods[0].Label != "Bank Melli" || methods[0].Value != "6037-0000-0000-0000" {
 		t.Fatalf("method label/value = %q/%q, want %q/%q", methods[0].Label, methods[0].Value, "Bank Melli", "6037-0000-0000-0000")
+	}
+}
+
+func TestBotSalesReportScopesByRole(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x-ui.db")); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.CloseDB() })
+	db := database.GetDB()
+	if err := db.Create(&model.Setting{Key: "resellerBotEnable", Value: "true"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	first := model.User{Username: "shop-one", Role: "reseller"}
+	second := model.User{Username: "shop-two", Role: "reseller"}
+	db.Create(&first)
+	db.Create(&second)
+	db.Create(&model.BotConfig{OwnerId: first.Id})
+	db.Create(&model.BotConfig{OwnerId: second.Id})
+	loggedIn := first
+	router := gin.New()
+	router.Use(sessions.Sessions("3x-ui", cookie.NewStore([]byte("report-test-secret"))))
+	router.Use(func(c *gin.Context) {
+		if err := session.SetLoginUser(c, &loggedIn); err != nil {
+			t.Fatal(err)
+		}
+		c.Next()
+	})
+	NewResellerBotController(router.Group("/panel/api"))
+	for _, role := range []string{"reseller", "admin"} {
+		loggedIn.Role = role
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/panel/api/bot/sales-report", nil))
+		var response struct {
+			Success bool                   `json:"success"`
+			Obj     []panel.BotSalesReport `json:"obj"`
+		}
+		if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
+			t.Fatal(err)
+		}
+		want := 1
+		if role == "admin" {
+			want = 2
+		}
+		if !response.Success || len(response.Obj) != want || response.Obj[0].OwnerId != first.Id {
+			t.Fatalf("%s report leaked or missing data: %s", role, recorder.Body.String())
+		}
 	}
 }

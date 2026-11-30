@@ -131,6 +131,10 @@ func (inst *botInstance) handleCallback(_ *th.Context, query telego.CallbackQuer
 			inst.states.clear(chatID)
 			inst.sendMainMenu(chatID, lang)
 		}
+	case "renewplan":
+		if len(parts) == 3 {
+			inst.handleRenewPlan(chatID, buyerID, buyerUsername, parts[1], parts[2], lang)
+		}
 	case "lang":
 		inst.handleSelectLanguage(chatID, buyerID, buyerUsername, parts[1])
 	case "buy":
