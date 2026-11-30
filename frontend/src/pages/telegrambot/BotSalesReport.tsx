@@ -77,7 +77,7 @@ export default function BotSalesReport() {
         </Button>
       }
     >
-      <Space direction="vertical" style={{ width: '100%' }}>
+      <Space orientation="vertical" style={{ width: '100%' }}>
         {failed && <Alert type="error" showIcon title={t('somethingWentWrong')} />}
         <Typography.Paragraph type="secondary">
           {t('pages.telegramBot.sales.help')} {reports[0]?.timezone}

@@ -27,6 +27,9 @@ test('sales report displays owner and period totals, refreshes and reports failu
   expect(screen.getByText('123,456')).toBeTruthy();
   expect(screen.getByText('765,432')).toBeTruthy();
   expect(HttpUtil.get).toHaveBeenCalledWith('/panel/api/bot/sales-report');
+  await waitFor(() =>
+    expect(container.querySelector('button')!.classList.contains('ant-btn-loading')).toBe(false),
+  );
   fireEvent.click(container.querySelector('button')!);
   await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
 });

@@ -187,6 +187,9 @@ func TestBotSalesReportScopesByRole(t *testing.T) {
 	NewResellerBotController(router.Group("/panel/api"))
 	for _, role := range []string{"reseller", "admin"} {
 		loggedIn.Role = role
+		if err := db.Model(&first).Update("role", role).Error; err != nil {
+			t.Fatal(err)
+		}
 		recorder := httptest.NewRecorder()
 		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/panel/api/bot/sales-report", nil))
 		var response struct {
