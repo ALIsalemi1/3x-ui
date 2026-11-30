@@ -2,6 +2,7 @@ package panel
 
 import (
 	"errors"
+	"math"
 	"slices"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -23,11 +24,43 @@ func compatibleRenewal(current, target model.BotPlan) bool {
 	if target.Id == current.Id {
 		return true
 	}
-	// BulkAdjust adds bytes; zero cannot convert a bounded client to unlimited.
-	if current.TrafficGB == 0 || target.TrafficGB == 0 {
+	if current.TrafficGB == 0 {
 		return false
 	}
-	return target.TrafficGB > current.TrafficGB && target.DurationDays >= current.DurationDays
+	return (target.TrafficGB == 0 || target.TrafficGB > current.TrafficGB) && target.DurationDays >= current.DurationDays
+}
+
+// Keep unused traffic and active time. An expired service gets its full
+// purchased duration from now, rather than losing days to its expired date.
+func renewalAllowance(total, expiry int64, plan model.BotPlan, now int64) (int64, int64, error) {
+	if plan.DurationDays <= 0 || int64(plan.DurationDays) > math.MaxInt64/msPerDay || plan.TrafficGB < 0 || math.IsNaN(plan.TrafficGB) || math.IsInf(plan.TrafficGB, 0) || plan.TrafficGB >= float64(math.MaxInt64)/bytesPerGB {
+		return 0, 0, errors.New("invalid renewal allowance")
+	}
+	addTime := int64(plan.DurationDays) * msPerDay
+	addBytes := int64(plan.TrafficGB * bytesPerGB)
+	if total != 0 {
+		if plan.TrafficGB == 0 {
+			total = 0
+		} else {
+			if total > math.MaxInt64-addBytes {
+				return 0, 0, errors.New("renewal traffic overflow")
+			}
+			total += addBytes
+		}
+	}
+	if expiry < 0 {
+		if expiry < math.MinInt64+addTime {
+			return 0, 0, errors.New("renewal expiry overflow")
+		}
+		expiry -= addTime
+	} else if expiry > 0 {
+		expiry = max(expiry, now)
+		if expiry > math.MaxInt64-addTime {
+			return 0, 0, errors.New("renewal expiry overflow")
+		}
+		expiry += addTime
+	}
+	return total, expiry, nil
 }
 
 func (s *BotService) RenewalPlans(ownerId, subscriptionId int, buyerId int64) ([]model.BotPlan, error) {

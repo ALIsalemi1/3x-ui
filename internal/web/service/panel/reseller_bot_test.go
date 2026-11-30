@@ -7,6 +7,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
 func setupBotTestDB(t *testing.T) {
@@ -160,6 +161,9 @@ func TestApproveOrder_Success(t *testing.T) {
 	}
 	// Upgrade the existing service, preserving its link and client identity.
 	originalSubID := client.SubID
+	if err := db.Model(&xray.ClientTraffic{}).Where("email = ?", email).Update("up", 50).Error; err != nil {
+		t.Fatal(err)
+	}
 	sub, err := svc.GetSubscriptionByEmail(reseller.Id, email)
 	if err != nil {
 		t.Fatal(err)
@@ -186,6 +190,13 @@ func TestApproveOrder_Success(t *testing.T) {
 	}
 	if err := db.First(sub, sub.Id).Error; err != nil {
 		t.Fatal(err)
+	}
+	var usage xray.ClientTraffic
+	if err := db.Where("email = ?", email).First(&usage).Error; err != nil {
+		t.Fatal(err)
+	}
+	if usage.Up != 50 {
+		t.Fatalf("upgrade reset usage: %+v", usage)
 	}
 	if sub.PlanId != larger.Id {
 		t.Fatalf("renewal did not adopt selected plan: %+v", sub)

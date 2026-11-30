@@ -206,7 +206,7 @@ func (s *BotService) CancelOrder(ownerId, orderId int) error {
 
 // settleOrder performs the actual effect of an approval: provisions a new
 // client (purchase), extends an existing one without touching its used
-// traffic (renewal — see internal/web/service ClientService.BulkAdjust), or
+// traffic (renewal — see ClientService.UpdateByEmail), or
 // credits the wallet (topup). Shared by the owner-reviewed ApproveOrder path
 // and the instant PayOrderFromWallet path.
 func (s *BotService) settleOrder(order *model.BotOrder) (string, error) {
@@ -237,14 +237,21 @@ func (s *BotService) settleOrder(order *model.BotOrder) (string, error) {
 		}
 		inboundSvc := &service.InboundService{}
 		clientSvc := &service.ClientService{}
-		result, _, err := clientSvc.BulkAdjust(inboundSvc, []string{sub.ClientEmail}, plan.DurationDays, int64(plan.TrafficGB*bytesPerGB), "", nil, "")
+		record, err := clientSvc.GetRecordByEmail(nil, sub.ClientEmail)
 		if err != nil {
 			return "", err
 		}
-		for _, skip := range result.Skipped {
-			if skip.Email == sub.ClientEmail && !strings.Contains(skip.Reason, "unlimited") {
-				return "", errors.New("renewal failed: " + skip.Reason)
-			}
+		if record.OwnerId != order.OwnerId {
+			return "", errors.New("subscription owner has changed")
+		}
+		updated := *record.ToClient()
+		updated.TotalGB, updated.ExpiryTime, err = renewalAllowance(record.TotalGB, record.ExpiryTime, *plan, time.Now().UnixMilli())
+		if err != nil {
+			return "", err
+		}
+		updated.Enable = true
+		if _, err := clientSvc.UpdateByEmail(inboundSvc, sub.ClientEmail, updated, record.LimitHwid); err != nil {
+			return "", err
 		}
 		if err := database.GetDB().Model(sub).Updates(map[string]any{"plan_id": plan.Id, "reminder_flags": 0, "reminder_expiry": 0, "reminder_total": 0}).Error; err != nil {
 			return "", err

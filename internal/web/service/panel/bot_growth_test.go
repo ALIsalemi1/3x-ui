@@ -184,3 +184,24 @@ func TestBotRenewalPlansRejectOtherBuyersAndIncompatiblePlans(t *testing.T) {
 		t.Fatal("disabled plan selectable")
 	}
 }
+
+func TestBotRenewalAllowanceKeepsUnusedTrafficAndRestartsExpiredTime(t *testing.T) {
+	now := int64(1800000000000)
+	plan := model.BotPlan{TrafficGB: 1, DurationDays: 30}
+	for _, tc := range []struct{ total, expiry, wantTotal, wantExpiry int64 }{
+		{1000, now - 100*msPerDay, 1000 + bytesPerGB, now + 30*msPerDay},
+		{1000, now + 5*msPerDay, 1000 + bytesPerGB, now + 35*msPerDay},
+		{1000, -msPerDay, 1000 + bytesPerGB, -31 * msPerDay},
+		{0, 0, 0, 0},
+	} {
+		total, expiry, err := renewalAllowance(tc.total, tc.expiry, plan, now)
+		if err != nil || total != tc.wantTotal || expiry != tc.wantExpiry {
+			t.Fatalf("%+v got %d/%d err=%v", tc, total, expiry, err)
+		}
+	}
+	plan.TrafficGB = 0
+	total, _, err := renewalAllowance(1000, now, plan, now)
+	if err != nil || total != 0 {
+		t.Fatalf("unlimited upgrade failed %d %v", total, err)
+	}
+}
