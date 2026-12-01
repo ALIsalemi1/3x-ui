@@ -380,11 +380,25 @@ func (inst *botInstance) handleProofMessage(message telego.Message, orderIDStr, 
 	if err != nil {
 		return
 	}
+	if message.From == nil {
+		return
+	}
+	text := strings.TrimSpace(message.Text)
+	cfg, _ := configFor(inst.ownerId)
+	if len(message.Photo) == 0 && (text == "" || strings.HasPrefix(text, "/") || isShopMenuText(text, cfg)) {
+		inst.send(message.Chat.ID, t(lang, "sendProof"))
+		return
+	}
+	order, err := botSvc.GetOrder(inst.ownerId, orderID)
+	if err != nil || order.BuyerTgId != message.From.ID {
+		return
+	}
 	var fileID string
 	if len(message.Photo) > 0 {
 		fileID = message.Photo[len(message.Photo)-1].FileID
+		text = strings.TrimSpace(message.Caption)
 	}
-	if err := botSvc.SubmitProof(orderID, message.Text, fileID, ""); err != nil {
+	if err := botSvc.SubmitProof(orderID, text, fileID, ""); err != nil {
 		return
 	}
 	inst.states.clear(message.Chat.ID)

@@ -102,3 +102,20 @@ func shopWelcome(lang string, cfg *model.BotConfig) string {
 	}
 	return strings.Join(parts, "\n\n")
 }
+
+// Reply-keyboard buttons arrive as text. Recognize current, stale and
+// translated labels so navigation can never become payment evidence.
+func isShopMenuText(text string, cfg *model.BotConfig) bool {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return false
+	}
+	for _, lang := range []string{langFA, langEN} {
+		for action := range menuKeys {
+			if text == strings.TrimSpace(shopMenuLabel(lang, action, cfg)) || text == strings.TrimSpace(t(lang, menuKeys[action])) {
+				return true
+			}
+		}
+	}
+	return false
+}

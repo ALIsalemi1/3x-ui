@@ -258,6 +258,16 @@ func (inst *botInstance) handleMessage(_ *th.Context, message telego.Message) er
 	}
 	lang := inst.customerLang(message.From.ID, message.From.Username)
 	state, ok := inst.states.get(message.Chat.ID)
+	if ok && strings.HasPrefix(state, "awaiting_proof:") && len(message.Photo) == 0 {
+		cfg, _ := configFor(inst.ownerId)
+		if strings.TrimSpace(message.Text) == "/cancel" || isShopMenuText(message.Text, cfg) {
+			inst.states.clear(message.Chat.ID)
+			if strings.TrimSpace(message.Text) == "/cancel" || !inst.handleMenuText(message, lang) {
+				inst.sendMainMenu(message.Chat.ID, lang)
+			}
+			return nil
+		}
+	}
 	if ok {
 		switch {
 		case strings.HasPrefix(state, "awaiting_proof:"):
