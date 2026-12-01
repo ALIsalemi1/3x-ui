@@ -30,6 +30,14 @@ func planPriceAmount(amount int64) string {
 // Each cell in a plan row selects the same plan; headers only dismiss the
 // callback spinner. Keep the physical column order volume, duration, price.
 func planListKeyboard(plans []model.BotPlan, lang string, cfg *model.BotConfig) *telego.InlineKeyboardMarkup {
+	return planTableKeyboard(plans, lang, cfg, func(id int) string { return "buy:" + strconv.Itoa(id) }, "plans:back")
+}
+
+func renewalPlanKeyboard(plans []model.BotPlan, subID int, lang string, cfg *model.BotConfig) *telego.InlineKeyboardMarkup {
+	return planTableKeyboard(plans, lang, cfg, func(id int) string { return "renewplan:" + strconv.Itoa(subID) + ":" + strconv.Itoa(id) }, "sub:view:"+strconv.Itoa(subID))
+}
+
+func planTableKeyboard(plans []model.BotPlan, lang string, cfg *model.BotConfig, selectPlan func(int) string, back string) *telego.InlineKeyboardMarkup {
 	var rows [][]telego.InlineKeyboardButton
 	for _, plan := range plans {
 		if !plan.Enabled || plan.IsTrial {
@@ -39,7 +47,7 @@ func planListKeyboard(plans []model.BotPlan, lang string, cfg *model.BotConfig) 
 		if plan.TrafficGB == 0 {
 			volume = t(lang, "unlimited")
 		}
-		callback := "buy:" + strconv.Itoa(plan.Id)
+		callback := selectPlan(plan.Id)
 		style := shopButtonStyle("plan:"+strconv.Itoa(plan.Id), cfg)
 		rows = append(rows, tu.InlineKeyboardRow(
 			tu.InlineKeyboardButton(volume).WithStyle(style).WithCallbackData(callback),
@@ -58,7 +66,7 @@ func planListKeyboard(plans []model.BotPlan, lang string, cfg *model.BotConfig) 
 	)
 	rows = append([][]telego.InlineKeyboardButton{header}, rows...)
 	rows = append(rows, tu.InlineKeyboardRow(
-		tu.InlineKeyboardButton(t(lang, "btnBack")).WithStyle(shopButtonStyle("plans:back", cfg)).WithCallbackData("plans:back"),
+		tu.InlineKeyboardButton(t(lang, "btnBack")).WithStyle(shopButtonStyle("plans:back", cfg)).WithCallbackData(back),
 	))
 	return tu.InlineKeyboard(rows...)
 }

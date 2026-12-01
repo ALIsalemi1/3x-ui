@@ -97,6 +97,8 @@ func startBotInstance(ownerId int, token string) (*botInstance, error) {
 	}()
 
 	go inst.cacheUsername()
+	inst.wg.Add(1)
+	go func() { defer inst.wg.Done(); inst.configureStartMenu() }()
 
 	logger.Infof("resellerbot: started bot for owner %d", ownerId)
 	return inst, nil

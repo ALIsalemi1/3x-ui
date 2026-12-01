@@ -79,3 +79,21 @@ func TestFractionalPlanTrafficLabel(t *testing.T) {
 		t.Fatalf("fractional traffic label = %q", kb.InlineKeyboard[1][0].Text)
 	}
 }
+
+func TestShopRenewalPlanTableUsesSharedStylesAndCallbacks(test *testing.T) {
+	cfg := &model.BotConfig{Presentation: model.BotPresentation{ButtonStyles: map[string]string{"plan:7": "danger"}}}
+	for _, lang := range []string{langFA, langEN} {
+		kb := renewalPlanKeyboard([]model.BotPlan{{Id: 7, Enabled: true, TrafficGB: 0.1, DurationDays: 1, PriceToman: 70000}}, 42, lang, cfg)
+		if kb == nil || len(kb.InlineKeyboard) != 3 {
+			test.Fatalf("missing renewal table: %+v", kb)
+		}
+		for _, cell := range kb.InlineKeyboard[1] {
+			if cell.CallbackData != "renewplan:42:7" || cell.Style != "danger" {
+				test.Fatalf("wrong renewal cell: %+v", cell)
+			}
+		}
+		if kb.InlineKeyboard[1][0].Text != "0.1GB" || kb.InlineKeyboard[1][1].Text != t(lang, "planDays", 1) || kb.InlineKeyboard[1][2].Text != t(lang, "planPrice", "70,000") || kb.InlineKeyboard[2][0].CallbackData != "sub:view:42" {
+			test.Fatalf("incorrect renewal content: %+v", kb)
+		}
+	}
+}

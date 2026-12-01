@@ -144,12 +144,8 @@ func (inst *botInstance) handleRenew(chatID, buyerTgID int64, buyerUsername, sub
 		inst.send(chatID, t(lang, "noRenewalPlans"))
 		return
 	}
-	rows := make([][]telego.InlineKeyboardButton, 0, len(plans))
-	for _, plan := range plans {
-		label := fmt.Sprintf("%s | %s", plan.Name, t(lang, "planPrice", planPriceAmount(plan.PriceToman)))
-		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(label).WithCallbackData(fmt.Sprintf("renewplan:%d:%d", subID, plan.Id))))
-	}
-	inst.send(chatID, t(lang, "chooseRenewalPlan"), tu.InlineKeyboard(rows...))
+	cfg, _ := configFor(inst.ownerId)
+	inst.send(chatID, t(lang, "chooseRenewalPlan"), renewalPlanKeyboard(plans, subID, lang, cfg))
 }
 
 func (inst *botInstance) handleTrial(chatID, buyerTgID int64, buyerUsername, lang string) {
