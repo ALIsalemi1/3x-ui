@@ -468,16 +468,16 @@ func (s *BotService) GetOwnerStats(ownerId int) (*OwnerStats, error) {
 // so a buyer can only ever claim one.
 func (s *BotService) ClaimTrial(ownerId int, buyerTgId int64, buyerUsername string) (string, error) {
 	db := database.GetDB()
-	plan := &model.BotPlan{}
-	if err := db.Where("owner_id = ? AND is_trial = ? AND enabled = ?", ownerId, true, true).First(plan).Error; err != nil {
-		return "", errors.New("no trial plan available")
-	}
 	customer, err := s.GetOrCreateCustomer(ownerId, buyerTgId, buyerUsername)
 	if err != nil {
 		return "", err
 	}
 	if customer.TrialUsed {
 		return "", errors.New("trial already used")
+	}
+	plan := &model.BotPlan{}
+	if err := db.Where("owner_id = ? AND is_trial = ? AND enabled = ?", ownerId, true, true).First(plan).Error; err != nil {
+		return "", errors.New("no trial plan available")
 	}
 	order := s.newOrder(ownerId, model.BotOrderKindPurchase, plan.Id, 0, buyerTgId, buyerUsername, 0, 0)
 	if err := db.Create(order).Error; err != nil {

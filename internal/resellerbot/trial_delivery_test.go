@@ -180,6 +180,24 @@ func TestTrialDeliveryAndRecovery(test *testing.T) {
 					}
 				})
 			}
+			// Withdrawing the current trial offer must not erase the used-trial response.
+			if err := db.Model(plan).Update("enabled", false).Error; err != nil {
+				test.Fatal(err)
+			}
+			inst.handleTrial(buyerID, buyerID, "buyer", lang)
+			select {
+			case message := <-messages:
+				if message.Text != t(lang, "trialAlreadyUsed") {
+					test.Fatalf("disabled offer hid trial history: %+v", message)
+				}
+			default:
+				test.Fatal("missing already-used response after disabling offer")
+			}
+			select {
+			case extra := <-messages:
+				test.Fatalf("unexpected old trial or subscriptions: %+v", extra)
+			default:
+			}
 			var count int64
 			if err := db.Model(&model.ClientRecord{}).Where("owner_id = ?", owner.Id).Count(&count).Error; err != nil || count != 2 {
 				test.Fatalf("retry created another client: count=%d, error=%v", count, err)
