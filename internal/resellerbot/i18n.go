@@ -35,7 +35,7 @@ func t(lang, key string, args ...any) string {
 
 var catalog = map[string]map[string]string{
 	langFA: {
-		"chooseRenewalPlan":    "پلن تمدید را انتخاب کنید؛ حجم و زمان بستهٔ انتخابی به همین سرویس اضافه می\u200cشود. پلن\u200cهای بزرگ\u200cتر فقط با ورودی\u200cهای یکسان نمایش داده می\u200cشوند.",
+		"chooseRenewalPlan":    "پلن تمدید را انتخاب کنید. حجم و زمان پلن به همین اشتراک اضافه می\u200cشود.",
 		"noRenewalPlans":       "در حال حاضر پلن سازگاری برای تمدید موجود نیست؛ با پشتیبانی تماس بگیرید.",
 		"subscriptionReminder": "🔔 یادآوری اشتراک %s",
 		"expiryReminder":       "⏳ کمتر از ۲۴ ساعت تا پایان اعتبار باقی مانده است.",
@@ -181,7 +181,7 @@ var catalog = map[string]map[string]string{
 		"statsRevenue":          "💰 درآمد: %d تومان",
 	},
 	langEN: {
-		"chooseRenewalPlan":    "Choose a renewal package. Its traffic and duration will be added to this service. Larger plans are available when they use the same inbounds.",
+		"chooseRenewalPlan":    "Choose a renewal plan. Its traffic and duration will be added to this subscription.",
 		"noRenewalPlans":       "No compatible renewal package is available. Please contact support.",
 		"subscriptionReminder": "🔔 Subscription reminder: %s",
 		"expiryReminder":       "⏳ Your subscription expires within 24 hours.",
