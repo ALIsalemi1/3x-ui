@@ -12,12 +12,14 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/sub"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 
 	"github.com/mymmrac/telego"
 )
@@ -148,6 +150,36 @@ func TestTrialDeliveryAndRecovery(test *testing.T) {
 				test.Fatal("repeat trial request did not respond")
 			}
 			assertDelivery(false)
+			// Used trials must not be redelivered after expiry, depletion or disablement.
+			for _, exhausted := range []struct {
+				name         string
+				expiry, used int64
+				enabled      bool
+			}{
+				{"expired", time.Now().Add(-time.Minute).UnixMilli(), 0, true},
+				{"quota exhausted", time.Now().Add(time.Hour).UnixMilli(), 1000, true},
+				{"disabled", time.Now().Add(time.Hour).UnixMilli(), 0, false},
+			} {
+				test.Run(exhausted.name, func(test *testing.T) {
+					if err := db.Model(&xray.ClientTraffic{}).Where("email = ?", client.Email).Updates(map[string]any{"expiry_time": exhausted.expiry, "total": 1000, "up": exhausted.used, "down": 0, "enable": exhausted.enabled}).Error; err != nil {
+						test.Fatal(err)
+					}
+					inst.handleTrial(buyerID, buyerID, "buyer", lang)
+					select {
+					case message := <-messages:
+						if message.Text != t(lang, "trialAlreadyUsed") || len(message.Photo) != 0 {
+							test.Fatalf("wrong used-trial response: %+v", message)
+						}
+					default:
+						test.Fatal("missing already-used response")
+					}
+					select {
+					case extra := <-messages:
+						test.Fatalf("unusable trial redelivered: %+v", extra)
+					default:
+					}
+				})
+			}
 			var count int64
 			if err := db.Model(&model.ClientRecord{}).Where("owner_id = ?", owner.Id).Count(&count).Error; err != nil || count != 2 {
 				test.Fatalf("retry created another client: count=%d, error=%v", count, err)

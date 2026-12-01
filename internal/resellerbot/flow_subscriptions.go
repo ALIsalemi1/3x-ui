@@ -173,20 +173,23 @@ func (inst *botInstance) sendTrialDelivery(chatID int64, email, lang string) {
 }
 
 // Recover delivery for customers whose one-time trial was created before
-// automatic link delivery existed. Resend only their own saved trial.
+// automatic link delivery existed. Resend only their own usable trial.
 func (inst *botInstance) resendTrial(chatID, buyerTgID int64, buyerUsername, lang string) {
 	customer, err := botSvc.GetOrCreateCustomer(inst.ownerId, buyerTgID, buyerUsername)
 	if err == nil {
 		if subscriptions, err := botSvc.ListSubscriptions(inst.ownerId, customer.Id); err == nil {
 			for _, subscription := range subscriptions {
 				if plan, err := botSvc.GetPlan(inst.ownerId, subscription.PlanId); err == nil && plan.IsTrial {
+					stats, err := botSvc.GetSubscriptionStats(subscription.ClientEmail)
+					if err != nil || !stats.Enable || (stats.ExpiryTime > 0 && stats.ExpiryTime <= time.Now().UnixMilli()) || (stats.Total > 0 && stats.Up+stats.Down >= stats.Total) {
+						continue
+					}
 					inst.sendSubscriptionDetail(chatID, subscription.Id, lang)
 					return
 				}
 			}
 		}
 	}
-	inst.sendSubscriptionList(chatID, buyerTgID, buyerUsername, lang)
 }
 
 func (inst *botInstance) handleRevokePrompt(chatID int64, subIDStr, lang string) {

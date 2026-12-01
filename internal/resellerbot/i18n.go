@@ -155,7 +155,7 @@ var catalog = map[string]map[string]string{
 		"notificationsOff": "🔕 اعلان\u200cها: خاموش",
 		"referralInfo":     "لینک دعوت شما:\n%s\n\nتعداد دعوت\u200cشدگان: %d\nپاداش دریافتی: %d تومان",
 
-		"trialAlreadyUsed": "اشتراک آزمایشی شما قبلاً ثبت شده است. مشخصات همان اشتراک را دوباره ارسال می\u200cکنیم.",
+		"trialAlreadyUsed": "شما قبلاً یک\u200cبار اشتراک تست خود را دریافت کرده\u200cاید.",
 		"noTrialPlan":      "اشتراک آزمایشی در حال حاضر در دسترس نیست. برای راهنمایی با پشتیبانی تماس بگیرید.",
 
 		"newOrderPendingReview": "🆕 فاکتور جدید در انتظار بررسی",
@@ -301,7 +301,7 @@ var catalog = map[string]map[string]string{
 		"notificationsOff": "🔕 Notifications: off",
 		"referralInfo":     "Your invite link:\n%s\n\nReferred: %d\nEarned: %d Toman",
 
-		"trialAlreadyUsed": "Your free trial has already been created. We will resend its details.",
+		"trialAlreadyUsed": "You have already received your one-time free trial.",
 		"noTrialPlan":      "No free trial is available right now.",
 
 		"newOrderPendingReview": "🆕 New invoice pending review",
