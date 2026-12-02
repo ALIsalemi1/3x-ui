@@ -64,7 +64,7 @@ func (inst *botInstance) sendPlanList(chatID int64, lang string) {
 		inst.send(chatID, t(lang, "noPlans"))
 		return
 	}
-	inst.sendShopBanner(chatID, "germany.png", germanyBanner, t(lang, "planLocation")+"\n\n"+t(lang, "choosePlan"), markup)
+	inst.sendShopBanner(chatID, "germany.png", germanyBanner, t(lang, "choosePlan"), markup)
 }
 
 func (inst *botInstance) handleBuyPlan(chatID int64, planIDStr, lang string) {
