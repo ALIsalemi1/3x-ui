@@ -176,27 +176,32 @@ export default function SubPage() {
               onLangChange={onLangChange}
             />
             {announce && <Alert type="info" showIcon title={announce} className="sub-announce" />}
-            <SubHero {...heroData} lang={lang} />
-            {subUrl && (
-              <div className="sub-quick-actions">
-                <Button
-                  type="primary"
-                  size="large"
-                  className={copiedAt ? 'sub-copy-button is-copied' : 'sub-copy-button'}
-                  icon={copiedAt ? <CheckOutlined /> : <CopyOutlined />}
-                  onClick={copySubscription}
-                >
-                  <span aria-live="polite">
-                    {copiedAt ? t('copied') : `${t('copy')} · ${t('subscription.tabLinks')}`}
-                  </span>
-                </Button>
-                <SubQrButton
-                  value={subUrl}
-                  label={subTitle || t('subscription.tabLinks')}
-                  onCopy={copy}
-                />
-              </div>
-            )}
+            <SubHero
+              {...heroData}
+              lang={lang}
+              actions={
+                subUrl ? (
+                  <div className="sub-quick-actions">
+                    <Button
+                      type="primary"
+                      size="large"
+                      className={copiedAt ? 'sub-copy-button is-copied' : 'sub-copy-button'}
+                      icon={copiedAt ? <CheckOutlined /> : <CopyOutlined />}
+                      onClick={copySubscription}
+                    >
+                      <span aria-live="polite">
+                        {copiedAt ? t('copied') : `${t('copy')} · ${t('subscription.tabLinks')}`}
+                      </span>
+                    </Button>
+                    <SubQrButton
+                      value={subUrl}
+                      label={subTitle || t('subscription.tabLinks')}
+                      onCopy={copy}
+                    />
+                  </div>
+                ) : null
+              }
+            />
             {tabs.length > 0 && <Tabs className="sub-tabs" tabBarGutter={24} items={tabs} />}
             {(updateHours > 0 || subSupportUrl) && (
               <footer className="sub-footer">

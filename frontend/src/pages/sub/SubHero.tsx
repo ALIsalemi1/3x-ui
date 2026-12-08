@@ -9,6 +9,7 @@ import { usagePercent } from './subPageModel';
 import type { SubStatus } from './subPageModel';
 
 interface SubHeroProps {
+  actions?: ReactNode;
   status: SubStatus;
   daysLeft: number | null;
   usedByte: number;
@@ -39,6 +40,7 @@ function splitSize(label: string): [string, string] {
 }
 
 export default function SubHero({
+  actions,
   status,
   daysLeft,
   usedByte,
@@ -67,7 +69,7 @@ export default function SubHero({
   const statusTag = STATUS_TAGS[status];
 
   const stats: { key: string; label: string; value: ReactNode }[] = [
-    { key: 'days', label: t('subscription.daysLeft'), value: daysLeft ?? 'âˆž' },
+    { key: 'days', label: t('subscription.daysLeft'), value: daysLeft ?? '\u221e' },
     {
       key: 'expiry',
       label: t('subscription.expiry'),
@@ -96,13 +98,21 @@ export default function SubHero({
             <span key={index} />
           ))}
         </div>
+        <div className="sub-space-planets" aria-hidden="true">
+          <span className="sub-space-planet sub-space-planet-ice" />
+          <span className="sub-space-planet sub-space-planet-ringed" />
+          <span className="sub-space-planet sub-space-planet-rock" />
+          <span className="sub-space-planet sub-space-planet-ocean" />
+          <span className="sub-space-planet sub-space-planet-desert" />
+          <span className="sub-space-planet sub-space-planet-violet" />
+        </div>
         <div className="sub-member-usage">
           <div className="sub-orbit-gauge">
             <div className="sub-galaxy" aria-hidden="true">
               <span className="sub-galaxy-meteors" />
-              <span className="sub-galaxy-orbit" />
-              <span className="sub-galaxy-orbit" />
-              <span className="sub-galaxy-orbit" />
+              <span className="sub-mini-galaxy" />
+              <span className="sub-mini-galaxy" />
+              <span className="sub-mini-galaxy" />
             </div>
             <Progress
               type="circle"
@@ -114,8 +124,9 @@ export default function SubHero({
               strokeColor={ringColor}
               format={() => (
                 <span className="sub-ring-center">
-                  <span className="sub-orbit-star" aria-hidden="true" />
-                  <span className="sub-ring-value">{hasQuota ? `${pct.toFixed(1)}%` : 'âˆž'}</span>
+                  <span className="sub-ring-value">
+                    {hasQuota ? `${pct.toFixed(1)}%` : '\u221e'}
+                  </span>
                   <span className="sub-ring-label">
                     {hasQuota ? t('usage') : t('subscription.unlimited')}
                   </span>
@@ -149,6 +160,7 @@ export default function SubHero({
           </div>
         ))}
       </dl>
+      {actions}
     </section>
   );
 }

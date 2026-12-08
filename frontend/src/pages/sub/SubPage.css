@@ -1394,96 +1394,38 @@ a.sub-row-title:hover {
   pointer-events: none;
   z-index: -1;
 }
-.sub-galaxy::before {
-  content: '';
+.sub-mini-galaxy {
   position: absolute;
-  inset: 0;
-  border-radius: 50%;
+  inline-size: clamp(24px, 4vw, 56px);
+  aspect-ratio: 1;
   background:
-    radial-gradient(ellipse at center, #d8ebff38, transparent 43%),
+    radial-gradient(circle, #e6ebffbd 0 4%, #8399d36b 10%, transparent 28%),
     conic-gradient(
       from 25deg,
       transparent,
-      #8caef7a0 18%,
-      #7772cb65 27%,
-      transparent 44%,
-      #7293cf8f 63%,
+      #8caef7ac 18%,
+      #7772cb65 28%,
+      transparent 45%,
+      #7293cf99 63%,
       #ad91dc65 76%,
       transparent 96%
     );
-  mask-image: radial-gradient(ellipse, #000 5%, #0009 48%, transparent 73%);
-  transform: rotate(-24deg) scaleY(0.65);
-  filter: blur(7px);
+  mask-image: radial-gradient(ellipse, #000 14%, transparent 68%);
+  transform: rotate(var(--galaxy-tilt, -24deg)) scaleY(0.52);
+  top: 13%;
+  left: 16%;
 }
-.sub-galaxy-orbit {
-  position: absolute;
-  inset: 23% 4%;
-  border-radius: 50%;
-  border: 1px solid #aebfe661;
-  box-shadow:
-    inset 0 0 10px #a0bcf325,
-    0 0 10px #a0bcf325;
-  --orbit-angle: -29deg;
-  transform: rotate(var(--orbit-angle));
-  animation: sub-orbit-revolve 32s linear infinite;
+.sub-mini-galaxy:nth-of-type(3) {
+  --galaxy-tilt: 34deg;
+  top: 23%;
+  left: 78%;
+  inline-size: clamp(20px, 3vw, 44px);
 }
-.sub-galaxy-orbit:nth-child(2) {
-  inset: 18% 9%;
-  border-style: dashed;
-  --orbit-angle: 27deg;
-  animation-duration: 42s;
-  animation-direction: reverse;
-}
-.sub-galaxy-orbit:nth-child(3) {
-  inset: 15% 13%;
-  border-color: #b8a8df49;
-  --orbit-angle: 69deg;
-  animation-duration: 54s;
-}
-@keyframes sub-orbit-revolve {
-  to {
-    transform: rotate(calc(var(--orbit-angle) + 1turn));
-  }
-}
-.sub-galaxy-orbit::after {
-  content: '';
-  position: absolute;
-  inset: 13% auto auto 14%;
-  width: 5px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #e6edff;
-  box-shadow: 0 0 10px 2px #a2baffb5;
-}
-.sub-orbit-star {
-  display: block;
-  width: clamp(30px, 4vw, 62px);
-  aspect-ratio: 1;
-  margin: 0 auto 5px;
-  clip-path: polygon(
-    50% 0,
-    62% 35%,
-    100% 38%,
-    72% 62%,
-    81% 100%,
-    50% 78%,
-    19% 100%,
-    28% 62%,
-    0 38%,
-    38% 35%
-  );
-  background: conic-gradient(
-    from 18deg,
-    #f8fbff,
-    #63738d 17%,
-    #d7ecff 25%,
-    #49566b 39%,
-    #b8c5db 50%,
-    #596781 64%,
-    #eef4ff 75%,
-    #7789a3 88%,
-    #f8fbff
-  );
+.sub-mini-galaxy:nth-of-type(4) {
+  --galaxy-tilt: -42deg;
+  top: 72%;
+  left: 70%;
+  inline-size: clamp(22px, 3.5vw, 48px);
 }
 .subscription-page .sub-member-card .sub-big-num {
   color: var(--sub-ink);
@@ -1508,9 +1450,6 @@ a.sub-row-title:hover {
 @media (max-width: 720px) {
   .sub-galaxy {
     inset: -17%;
-  }
-  .sub-orbit-star {
-    width: 30px;
   }
 }
 @media (max-width: 360px) {
@@ -1589,5 +1528,114 @@ a.sub-row-title:hover {
   .sub-galaxy-meteors::after,
   .sub-copy-button.is-copied::after {
     display: none;
+  }
+}
+
+.sub-space-planets {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.sub-space-planet {
+  position: absolute;
+  width: clamp(14px, 2.4vw, 32px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 16px #91bae12b;
+}
+.sub-space-planet-ice {
+  top: 11%;
+  left: 12%;
+  background: radial-gradient(circle at 29% 24%, #e5f4ff, #78b2cc 30%, #36547b 65%, #222b46 90%);
+}
+.sub-space-planet-ringed {
+  top: 18%;
+  right: 7%;
+  background:
+    radial-gradient(circle at 29% 24%, #f0def16e, transparent 40%, #24233bc9 85%),
+    repeating-linear-gradient(157deg, #a299bd 0 18%, #6e6c92 20% 30%, #b4a3bf 32% 45%);
+}
+.sub-space-planet-ringed::after {
+  content: '';
+  position: absolute;
+  inset: 31% -28%;
+  border: 1px solid #d5caedaa;
+  border-radius: 50%;
+  transform: rotate(-24deg);
+}
+.sub-space-planet-rock {
+  bottom: 23%;
+  left: 38%;
+  width: clamp(10px, 1.65vw, 22px);
+  background:
+    radial-gradient(circle at 37% 33%, #493d5477 9%, transparent 16%),
+    radial-gradient(circle at 67% 55%, #3c374f9c 10%, transparent 17%),
+    radial-gradient(circle at 30% 23%, #cfb8b2, #876976 40%, #483d57 73%, #2c293f 93%);
+}
+
+.sub-space-planet-ocean {
+  top: 8%;
+  left: 44%;
+  width: clamp(12px, 1.8vw, 24px);
+  background: radial-gradient(circle at 30% 25%, #c3f1e4, #569c9d 34%, #2c5468 66%, #212942 91%);
+}
+.sub-space-planet-desert {
+  bottom: 24%;
+  right: 9%;
+  width: clamp(11px, 1.5vw, 20px);
+  background: radial-gradient(circle at 30% 25%, #f6ddbc, #ad826b 36%, #634c60 68%, #30273e 92%);
+}
+.sub-space-planet-violet {
+  bottom: 27%;
+  left: 9%;
+  width: clamp(10px, 1.4vw, 18px);
+  background: radial-gradient(circle at 30% 25%, #e1d8f6, #897ba8 34%, #4b466f 68%, #27263d 91%);
+}
+
+.sub-hero > .sub-quick-actions {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+}
+
+@media (max-width: 720px) {
+  .subscription-page .sub-brand-title {
+    font-size: clamp(17px, 5vw, 24px);
+    font-weight: 750;
+    letter-spacing: 0;
+  }
+  .subscription-page .sub-hero {
+    gap: 12px;
+  }
+  .subscription-page .sub-member-card {
+    padding-top: 16px;
+  }
+  .subscription-page .sub-member-usage {
+    padding-block: 15px;
+  }
+  .sub-hero > .sub-quick-actions {
+    grid-row: 2;
+    margin: 0;
+    padding-block: 0 4px;
+  }
+  .subscription-page .sub-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 0;
+    gap: 10px;
+  }
+  .subscription-page .sub-stat {
+    border: 1px solid var(--sub-line);
+    border-radius: 15px;
+    min-width: 0;
+    padding: 14px 12px;
+  }
+  .subscription-page .sub-stat .sub-label {
+    color: var(--sub-muted);
+    font-size: 11px;
+  }
+  .subscription-page .sub-stat-value {
+    font-size: 15px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
   }
 }

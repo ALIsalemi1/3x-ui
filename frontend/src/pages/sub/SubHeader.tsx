@@ -64,7 +64,7 @@ export default function SubHeader({ sId, email, lang, onLangChange }: SubHeaderP
         </span>
         <div className="sub-brand-text">
           <div className="sub-brand-title" dir="auto">
-            ستاره سربی
+            ستاره های سربی
           </div>
           <div className="sub-brand-id">
             <bdi title={sId}>{email || `•••• ${sId.slice(-8)}`}</bdi>
