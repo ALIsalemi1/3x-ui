@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Drawer, Layout, Menu, Tooltip } from 'antd';
+import { Drawer, Dropdown, Layout, Menu, Tooltip } from 'antd';
 import type { MenuProps } from 'antd';
 import {
   ApiOutlined,
@@ -36,9 +36,10 @@ import {
   TagsOutlined,
   TeamOutlined,
   ToolOutlined,
+  TranslationOutlined,
 } from '@ant-design/icons';
 
-import { HttpUtil } from '@/utils';
+import { HttpUtil, LanguageManager } from '@/utils';
 import { formatPanelVersion } from '@/lib/panel-version';
 import { pauseAnimationsUntilLeave, useTheme } from '@/hooks/useTheme';
 import { useAllSettings } from '@/api/queries/useAllSettings';
@@ -119,6 +120,39 @@ function VersionBadge({ version, collapsed }: { version: string; collapsed?: boo
       <GithubOutlined />
       {!collapsed && <span className="sider-version-text">{label}</span>}
     </a>
+  );
+}
+
+function PanelLanguageButton({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation();
+  const language = LanguageManager.getLanguage();
+
+  return (
+    <Dropdown
+      trigger={['click']}
+      menu={{
+        selectable: true,
+        selectedKeys: [language],
+        items: LanguageManager.supportedLanguages.map(({ value, name }) => ({
+          key: value,
+          label: <span dir="auto">{name}</span>,
+        })),
+        onClick: ({ key }) => {
+          if (key !== language) LanguageManager.setLanguage(key);
+        },
+      }}
+    >
+      <button
+        type="button"
+        className="sidebar-command-trigger sidebar-language-trigger"
+        title={t('language', 'Language')}
+        aria-label={t('language', 'Language')}
+        aria-haspopup="menu"
+      >
+        <TranslationOutlined className="sidebar-command-icon" />
+        {!compact && t('language', 'Language')}
+      </button>
+    </Dropdown>
   );
 }
 
@@ -420,6 +454,7 @@ export default function AppSidebar() {
             </div>
           )}
         </div>
+        <PanelLanguageButton compact={railCollapsed} />
         <Tooltip
           title={
             railCollapsed ? t('commandPalette.title') || 'Command Palette (Ctrl + K)' : undefined
@@ -503,6 +538,7 @@ export default function AppSidebar() {
             </button>
           </div>
         </div>
+        <PanelLanguageButton />
         <button
           type="button"
           className="sidebar-command-trigger"
