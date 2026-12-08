@@ -534,7 +534,7 @@ a.sub-row-title:hover {
   }
 }
 
-/* VPN SHOP membership identity: local vector artwork, no remote assets. */
+/* Subscription identity uses local artwork. */
 .subscription-page {
   --bg-page: #f1eee7;
   --bg-card: #fffdf8;
@@ -548,7 +548,7 @@ a.sub-row-title:hover {
 .subscription-page.is-dark {
   --bg-page: #090b0c;
   --bg-card: #111416;
-  --sub-gold: #dfc18a;
+  --sub-gold: #b4cee5;
   --sub-line: rgba(223, 193, 138, 0.17);
   --sub-surface: rgba(255, 255, 255, 0.025);
   --sub-ink: #f3efe5;
@@ -635,7 +635,7 @@ a.sub-row-title:hover {
   border-radius: 15px;
   border: 1px solid var(--sub-line);
   color: var(--sub-gold);
-  background: linear-gradient(140deg, #d8b87820, #d8b87804);
+  background: linear-gradient(140deg, #a8c9e620, #a8c9e604);
   font-size: 23px;
 }
 .sub-brand-title {
@@ -675,7 +675,7 @@ a.sub-row-title:hover {
   justify-content: space-between;
   padding: 24px;
   border-radius: 22px;
-  border: 1px solid #ddba7655;
+  border: 1px solid var(--sub-line);
   background:
     radial-gradient(ellipse at 100% 0, #bd8d4330, transparent 65%),
     linear-gradient(125deg, #202624, #101816 60%, #1e211b);
@@ -699,7 +699,7 @@ a.sub-row-title:hover {
   right: -135px;
   top: -70px;
   z-index: -1;
-  stroke: #debd7645;
+  stroke: #9cbdda45;
   stroke-width: 0.8;
   transform: rotate(-18deg);
 }
@@ -747,7 +747,7 @@ a.sub-row-title:hover {
   margin: 10px 0 6px;
 }
 .sub-member-card .sub-big-unit {
-  color: #dfc18a;
+  color: var(--sub-gold);
   font-size: 16px;
 }
 .sub-member-card .sub-ring {
@@ -765,7 +765,7 @@ a.sub-row-title:hover {
 }
 .sub-member-bottom {
   padding-top: 16px;
-  border-top: 1px solid #dfc18a25;
+  border-top: 1px solid var(--sub-line);
   font-size: 9px;
   letter-spacing: 0.08em;
   color: #baa986;
@@ -836,7 +836,7 @@ a.sub-row-title:hover {
   font-weight: 600;
   background: linear-gradient(110deg, #be9858, #eed7a9);
   color: #231e14;
-  border-color: #d4b278;
+  border-color: var(--sub-gold);
   box-shadow:
     inset 0 1px #ffffff50,
     0 5px 24px #b68c4715;
@@ -1164,5 +1164,430 @@ a.sub-row-title:hover {
     transition: none !important;
     animation: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Silver subscription presentation. */
+.subscription-page {
+  --bg-page: #edf2f8;
+  --bg-card: #ffffff;
+  --sub-gold: #426b91;
+  --sub-line: #b7c9dc55;
+  --sub-surface: #739cbd0a;
+  --sub-ink: #172e47;
+  --sub-muted: #60778d;
+  background: radial-gradient(ellipse at 15% 0, #9bbbd540, transparent 55%), var(--bg-page);
+}
+.subscription-page.is-dark {
+  --bg-page: #080f1c;
+  --bg-card: #101d2e;
+  --sub-gold: #b4cee5;
+  --sub-line: #9cbdda30;
+  --sub-surface: #a4cae90a;
+  --sub-ink: #e8f0f8;
+  --sub-muted: #98adc2;
+}
+.subscription-page.is-dark.is-ultra {
+  --bg-page: #030811;
+  --bg-card: #0a1422;
+}
+.subscription-page .sub-content {
+  padding-top: clamp(24px, 5vw, 72px);
+}
+.subscription-page .sub-card {
+  border-radius: 24px;
+  box-shadow: 0 32px 100px #04122628;
+}
+.subscription-page .sub-member-card {
+  background: radial-gradient(ellipse at 85% 15%, #aacfee1a, transparent 65%), var(--bg-card);
+  border: 1px solid var(--sub-line);
+  border-radius: 20px;
+  padding-top: 32px;
+}
+.subscription-page .sub-big-num {
+  font-weight: 500;
+  letter-spacing: -1.5px;
+}
+.subscription-page .sub-member-art {
+  opacity: 0.18;
+}
+.subscription-page .sub-stat {
+  border-radius: 12px;
+  background: var(--sub-surface);
+  padding: 18px;
+}
+.subscription-page .sub-quick-actions {
+  gap: 12px;
+  padding-block: 24px;
+}
+@media (max-width: 720px) {
+  .subscription-page .sub-content {
+    padding: 16px 10px 32px;
+  }
+  .subscription-page .sub-stat {
+    padding: 12px;
+  }
+}
+
+/* Lead stars: metallic surfaces and a quiet night sky. */
+.subscription-page.is-dark {
+  --bg-page: #080b12;
+  --bg-card: #141a25;
+  --sub-gold: #c1c9d6;
+  --sub-line: #b6c3d52b;
+  --sub-surface: #b4bfd408;
+  --sub-ink: #edf0f5;
+  --sub-muted: #9da8ba;
+}
+.subscription-page {
+  background-image:
+    radial-gradient(circle at 20px 36px, #a4afc66b 0.8px, transparent 1.4px),
+    radial-gradient(circle at 110px 90px, #a4afc645 0.6px, transparent 1.2px),
+    radial-gradient(ellipse at 50% 0, #74809b25, transparent 65%);
+  background-size:
+    180px 180px,
+    260px 260px,
+    100% 100%;
+}
+.subscription-page .sub-card {
+  backdrop-filter: blur(12px);
+  background: linear-gradient(140deg, #aeb8d012, transparent 38%), var(--bg-card);
+}
+.subscription-page .sub-member-card {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 75% 15%, #909cba24, transparent 65%), var(--bg-card);
+  box-shadow:
+    inset 0 1px #e6ecff12,
+    0 16px 40px #00000018;
+}
+.sub-lead-stars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.sub-lead-stars span {
+  position: absolute;
+  width: 18px;
+  aspect-ratio: 1;
+  left: 10%;
+  top: 16%;
+  clip-path: polygon(
+    50% 0,
+    62% 35%,
+    100% 38%,
+    70% 61%,
+    80% 100%,
+    50% 77%,
+    20% 100%,
+    30% 61%,
+    0 38%,
+    38% 35%
+  );
+  background: linear-gradient(135deg, #f8faff, #9aa8bf 42%, #495468 52%, #d0d8e6 85%);
+  opacity: 0.45;
+  animation: lead-star-glow 7s ease-in-out infinite alternate;
+}
+.sub-lead-stars span:nth-child(2) {
+  left: 36%;
+  top: 9%;
+  width: 10px;
+  animation-delay: -2s;
+}
+.sub-lead-stars span:nth-child(3) {
+  left: 70%;
+  top: 12%;
+  width: 24px;
+  animation-delay: -4s;
+}
+.sub-lead-stars span:nth-child(4) {
+  left: 91%;
+  top: 48%;
+  width: 12px;
+  animation-delay: -1s;
+}
+.sub-lead-stars span:nth-child(5) {
+  left: 48%;
+  top: 70%;
+  width: 16px;
+  animation-delay: -5s;
+}
+.sub-lead-stars span:nth-child(6) {
+  left: 18%;
+  top: 77%;
+  width: 9px;
+  animation-delay: -3s;
+}
+.sub-lead-stars span:nth-child(7) {
+  left: 84%;
+  top: 82%;
+  width: 20px;
+  animation-delay: -6s;
+}
+@keyframes lead-star-glow {
+  from {
+    opacity: 0.18;
+    transform: rotate(-8deg);
+  }
+  to {
+    opacity: 0.55;
+    transform: rotate(8deg);
+  }
+}
+.subscription-page .sub-brand-mark {
+  color: #b8c5d8;
+  background: linear-gradient(135deg, #eef2ff24, #737f9820 48%, #cbd7ec0a);
+  box-shadow: inset 0 1px #ffffff30;
+}
+.subscription-page .sub-ring-value,
+.subscription-page .sub-ring-label,
+.subscription-page .sub-label,
+.subscription-page .sub-member-status {
+  color: var(--sub-ink);
+}
+.subscription-page .sub-quick-actions .ant-btn-primary {
+  color: #182232;
+  background: linear-gradient(110deg, #8997ae, #e0e6f0 55%, #a9b5c9);
+  border-color: #bac6d8;
+  box-shadow:
+    inset 0 1px #ffffff70,
+    0 8px 24px #00000018;
+}
+.subscription-page .sub-quick-actions .ant-btn-primary:hover {
+  color: #101725;
+  background: linear-gradient(110deg, #a0afc6, #f0f3f9 55%, #c0cbdd);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sub-lead-stars span {
+    animation: none;
+  }
+}
+
+/* Nebula and orbital lines behind the live usage gauge. */
+.subscription-page .sub-member-card {
+  background:
+    radial-gradient(ellipse at 75% 20%, #776faf2e, transparent 62%),
+    radial-gradient(ellipse at 20% 85%, #517bab24, transparent 64%), var(--bg-card);
+}
+.subscription-page .sub-member-card::after {
+  inset: 0;
+  background:
+    radial-gradient(circle at 16px 27px, #d1e5ff86 0.6px, transparent 1.4px) 0 0 / 71px 83px,
+    radial-gradient(circle at 61px 42px, #bbaef380 0.8px, transparent 1.8px) 0 0 / 109px 91px;
+  mask-image: radial-gradient(ellipse at 67% 42%, #000 8%, transparent 85%);
+  pointer-events: none;
+  z-index: -1;
+}
+.sub-orbit-gauge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  isolation: isolate;
+  margin: clamp(6px, 2vw, 22px);
+}
+.sub-galaxy {
+  position: absolute;
+  inset: -32%;
+  pointer-events: none;
+  z-index: -1;
+}
+.sub-galaxy::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at center, #d8ebff38, transparent 43%),
+    conic-gradient(
+      from 25deg,
+      transparent,
+      #8caef7a0 18%,
+      #7772cb65 27%,
+      transparent 44%,
+      #7293cf8f 63%,
+      #ad91dc65 76%,
+      transparent 96%
+    );
+  mask-image: radial-gradient(ellipse, #000 5%, #0009 48%, transparent 73%);
+  transform: rotate(-24deg) scaleY(0.65);
+  filter: blur(7px);
+}
+.sub-galaxy-orbit {
+  position: absolute;
+  inset: 23% 4%;
+  border-radius: 50%;
+  border: 1px solid #aebfe661;
+  box-shadow:
+    inset 0 0 10px #a0bcf325,
+    0 0 10px #a0bcf325;
+  --orbit-angle: -29deg;
+  transform: rotate(var(--orbit-angle));
+  animation: sub-orbit-revolve 32s linear infinite;
+}
+.sub-galaxy-orbit:nth-child(2) {
+  inset: 18% 9%;
+  border-style: dashed;
+  --orbit-angle: 27deg;
+  animation-duration: 42s;
+  animation-direction: reverse;
+}
+.sub-galaxy-orbit:nth-child(3) {
+  inset: 15% 13%;
+  border-color: #b8a8df49;
+  --orbit-angle: 69deg;
+  animation-duration: 54s;
+}
+@keyframes sub-orbit-revolve {
+  to {
+    transform: rotate(calc(var(--orbit-angle) + 1turn));
+  }
+}
+.sub-galaxy-orbit::after {
+  content: '';
+  position: absolute;
+  inset: 13% auto auto 14%;
+  width: 5px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #e6edff;
+  box-shadow: 0 0 10px 2px #a2baffb5;
+}
+.sub-orbit-star {
+  display: block;
+  width: clamp(30px, 4vw, 62px);
+  aspect-ratio: 1;
+  margin: 0 auto 5px;
+  clip-path: polygon(
+    50% 0,
+    62% 35%,
+    100% 38%,
+    72% 62%,
+    81% 100%,
+    50% 78%,
+    19% 100%,
+    28% 62%,
+    0 38%,
+    38% 35%
+  );
+  background: conic-gradient(
+    from 18deg,
+    #f8fbff,
+    #63738d 17%,
+    #d7ecff 25%,
+    #49566b 39%,
+    #b8c5db 50%,
+    #596781 64%,
+    #eef4ff 75%,
+    #7789a3 88%,
+    #f8fbff
+  );
+}
+.subscription-page .sub-member-card .sub-big-num {
+  color: var(--sub-ink);
+  font-size: clamp(38px, 6vw, 90px);
+  font-weight: 650;
+  letter-spacing: -0.07em;
+}
+.subscription-page .sub-member-card .sub-muted {
+  color: var(--sub-muted);
+}
+.subscription-page .sub-lead-stars span {
+  opacity: 0.65;
+}
+.subscription-page .sub-brand-mark {
+  color: var(--sub-ink);
+  text-shadow: 0 0 12px #9fb7e488;
+}
+.subscription-page .sub-stat {
+  background: linear-gradient(135deg, var(--sub-surface), transparent), var(--bg-card);
+  box-shadow: inset 0 1px #e6ecff13;
+}
+@media (max-width: 720px) {
+  .sub-galaxy {
+    inset: -17%;
+  }
+  .sub-orbit-star {
+    width: 30px;
+  }
+}
+@media (max-width: 360px) {
+  .sub-member-usage {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+.sub-galaxy::after,
+.sub-galaxy-meteors::before,
+.sub-galaxy-meteors::after {
+  content: '';
+  position: absolute;
+  top: 26%;
+  left: 80%;
+  width: 42%;
+  height: 2px;
+  opacity: 0;
+  background: linear-gradient(90deg, #edf5ff, #a9c5ef65 22%, transparent 92%);
+  transform-origin: left center;
+  filter: drop-shadow(0 0 3px #bfdaff);
+  animation: sub-meteor 12s linear infinite;
+}
+.sub-galaxy-meteors::before {
+  top: 8%;
+  left: 69%;
+  width: 34%;
+  animation-delay: -4s;
+}
+.sub-galaxy-meteors::after {
+  top: 53%;
+  left: 91%;
+  width: 37%;
+  height: 1px;
+  animation-delay: -8s;
+}
+@keyframes sub-meteor {
+  0%,
+  62% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(-23deg);
+  }
+  65% {
+    opacity: 0.6;
+  }
+  73%,
+  100% {
+    opacity: 0;
+    transform: translate(-230%, 45px) rotate(-23deg);
+  }
+}
+.sub-copy-button {
+  position: relative;
+  overflow: hidden;
+}
+.sub-copy-button.is-copied::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 37%, #fff9, transparent 63%);
+  animation: sub-copy-sheen 620ms ease-out both;
+}
+@keyframes sub-copy-sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sub-galaxy::after,
+  .sub-galaxy-meteors::before,
+  .sub-galaxy-meteors::after,
+  .sub-copy-button.is-copied::after {
+    display: none;
   }
 }

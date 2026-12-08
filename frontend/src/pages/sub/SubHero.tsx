@@ -67,7 +67,7 @@ export default function SubHero({
   const statusTag = STATUS_TAGS[status];
 
   const stats: { key: string; label: string; value: ReactNode }[] = [
-    { key: 'days', label: t('subscription.daysLeft'), value: daysLeft ?? '∞' },
+    { key: 'days', label: t('subscription.daysLeft'), value: daysLeft ?? 'âˆž' },
     {
       key: 'expiry',
       label: t('subscription.expiry'),
@@ -91,36 +91,38 @@ export default function SubHero({
   return (
     <section className={healthy ? 'sub-hero' : 'sub-hero is-alert'}>
       <div className="sub-member-card">
-        <div className="sub-member-top" dir="ltr">
-          <span>VPN SHOP</span>
-          <span className="sub-member-tier">PRIVATE MEMBERSHIP</span>
+        <div className="sub-lead-stars" aria-hidden="true">
+          {Array.from({ length: 7 }, (_, index) => (
+            <span key={index} />
+          ))}
         </div>
-        <svg className="sub-member-art" viewBox="0 0 400 400" fill="none" aria-hidden="true">
-          <circle cx="200" cy="200" r="155" />
-          <ellipse cx="200" cy="200" rx="110" ry="155" transform="rotate(35 200 200)" />
-          <ellipse cx="200" cy="200" rx="110" ry="155" transform="rotate(-35 200 200)" />
-          <path d="M45 200h310M200 45v310M65 125h270M65 275h270" />
-          <circle cx="200" cy="45" r="4" className="sub-orbit-node" />
-          <circle cx="337" cy="275" r="4" className="sub-orbit-node" />
-        </svg>
         <div className="sub-member-usage">
-          <Progress
-            type="circle"
-            className="sub-ring"
-            percent={pct}
-            status="normal"
-            size={isMobile ? 120 : 188}
-            strokeWidth={4}
-            strokeColor={ringColor}
-            format={() => (
-              <span className="sub-ring-center">
-                <span className="sub-ring-value">{hasQuota ? `${pct.toFixed(1)}%` : '∞'}</span>
-                <span className="sub-ring-label">
-                  {hasQuota ? t('usage') : t('subscription.unlimited')}
+          <div className="sub-orbit-gauge">
+            <div className="sub-galaxy" aria-hidden="true">
+              <span className="sub-galaxy-meteors" />
+              <span className="sub-galaxy-orbit" />
+              <span className="sub-galaxy-orbit" />
+              <span className="sub-galaxy-orbit" />
+            </div>
+            <Progress
+              type="circle"
+              className="sub-ring"
+              percent={pct}
+              status="normal"
+              size={isMobile ? 120 : 188}
+              strokeWidth={4}
+              strokeColor={ringColor}
+              format={() => (
+                <span className="sub-ring-center">
+                  <span className="sub-orbit-star" aria-hidden="true" />
+                  <span className="sub-ring-value">{hasQuota ? `${pct.toFixed(1)}%` : 'âˆž'}</span>
+                  <span className="sub-ring-label">
+                    {hasQuota ? t('usage') : t('subscription.unlimited')}
+                  </span>
                 </span>
-              </span>
-            )}
-          />
+              )}
+            />
+          </div>
           <div className="sub-hero-summary">
             <div className="sub-label">{hasQuota ? t('remained') : t('usage')}</div>
             <bdi className="sub-big">
@@ -137,7 +139,6 @@ export default function SubHero({
             <i className={healthy ? 'is-healthy' : ''} />
             {t(statusTag.label)}
           </span>
-          <span dir="ltr">PRIVATE ACCESS / VPN SHOP</span>
         </div>
       </div>
       <dl className="sub-stats">

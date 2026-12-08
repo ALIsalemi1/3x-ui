@@ -4,6 +4,7 @@ import { Alert, Button, Card, ConfigProvider, Layout, Tabs, message } from 'antd
 import type { TabsProps } from 'antd';
 import {
   AppstoreOutlined,
+  CheckOutlined,
   ClockCircleOutlined,
   CopyOutlined,
   CustomerServiceOutlined,
@@ -86,6 +87,17 @@ export default function SubPage() {
     [t, messageApi],
   );
 
+  const [copiedAt, setCopiedAt] = useState(0);
+  useEffect(() => {
+    if (!copiedAt) return;
+    const timeout = window.setTimeout(() => setCopiedAt(0), 1800);
+    return () => window.clearTimeout(timeout);
+  }, [copiedAt]);
+
+  const copySubscription = async () => {
+    if (await ClipboardManager.copyText(subUrl)) setCopiedAt(Date.now());
+  };
+
   const open = useCallback((url: string) => {
     if (url) window.open(url, '_blank');
   }, []);
@@ -146,8 +158,8 @@ export default function SubPage() {
         ...antdThemeConfig,
         token: {
           ...antdThemeConfig.token,
-          colorPrimary: isDark ? '#d8b878' : '#876328',
-          colorInfo: isDark ? '#d8b878' : '#876328',
+          colorPrimary: isDark ? '#a8c9e6' : '#426b91',
+          colorInfo: isDark ? '#a8c9e6' : '#426b91',
         },
       }}
       direction={direction}
@@ -155,16 +167,6 @@ export default function SubPage() {
       {messageContextHolder}
       <Layout className={pageClass} dir={direction}>
         <Layout.Content className="sub-content">
-          <div className="sub-masthead" dir="ltr">
-            <span className="sub-monogram" aria-hidden="true">
-              V
-            </span>
-            <span>
-              VPN SHOP
-              <span className="sub-masthead-divider" />
-              PRIVATE ACCESS
-            </span>
-          </div>
           <Card className="sub-card">
             <SubHeader
               title={subTitle}
@@ -180,12 +182,19 @@ export default function SubPage() {
                 <Button
                   type="primary"
                   size="large"
-                  icon={<CopyOutlined />}
-                  onClick={() => copy(subUrl)}
+                  className={copiedAt ? 'sub-copy-button is-copied' : 'sub-copy-button'}
+                  icon={copiedAt ? <CheckOutlined /> : <CopyOutlined />}
+                  onClick={copySubscription}
                 >
-                  {t('copy')} · {t('subscription.tabLinks')}
+                  <span aria-live="polite">
+                    {copiedAt ? t('copied') : `${t('copy')} · ${t('subscription.tabLinks')}`}
+                  </span>
                 </Button>
-                <SubQrButton value={subUrl} label={subTitle || 'VPN SHOP'} onCopy={copy} />
+                <SubQrButton
+                  value={subUrl}
+                  label={subTitle || t('subscription.tabLinks')}
+                  onCopy={copy}
+                />
               </div>
             )}
             {tabs.length > 0 && <Tabs className="sub-tabs" tabBarGutter={24} items={tabs} />}

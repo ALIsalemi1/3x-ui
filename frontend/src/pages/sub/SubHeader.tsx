@@ -20,7 +20,7 @@ interface SubHeaderProps {
   onLangChange: (lang: string) => void;
 }
 
-export default function SubHeader({ title, sId, email, lang, onLangChange }: SubHeaderProps) {
+export default function SubHeader({ sId, email, lang, onLangChange }: SubHeaderProps) {
   const { t } = useTranslation();
   const { isDark, isUltra, toggleTheme, toggleUltra } = useTheme();
 
@@ -54,7 +54,7 @@ export default function SubHeader({ title, sId, email, lang, onLangChange }: Sub
   );
 
   const themeIcon = !isDark ? <SunOutlined /> : !isUltra ? <MoonOutlined /> : <MoonFilled />;
-  const initial = Array.from(title)[0]?.toUpperCase();
+  const initial = '★';
 
   return (
     <header className="sub-header">
@@ -64,7 +64,7 @@ export default function SubHeader({ title, sId, email, lang, onLangChange }: Sub
         </span>
         <div className="sub-brand-text">
           <div className="sub-brand-title" dir="auto">
-            {title || 'VPN SHOP'}
+            ستاره سربی
           </div>
           <div className="sub-brand-id">
             <bdi title={sId}>{email || `•••• ${sId.slice(-8)}`}</bdi>
