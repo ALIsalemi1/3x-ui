@@ -54,10 +54,25 @@ func (inst *botInstance) sendSubscriptionList(chatID, buyerTgID int64, buyerUser
 	var rows [][]telego.InlineKeyboardButton
 	for _, sub := range subs {
 		label := sub.ClientEmail
-		if plan, pErr := botSvc.GetPlan(inst.ownerId, sub.PlanId); pErr == nil {
+		plan, _ := botSvc.GetPlan(inst.ownerId, sub.PlanId)
+		stats, err := botSvc.GetSubscriptionStats(sub.ClientEmail)
+		if plan != nil && plan.IsTrial {
+			if err != nil || (stats.ExpiryTime > 0 && stats.ExpiryTime <= time.Now().UnixMilli()) {
+				continue
+			}
 			label = plan.Name
+		} else if err == nil {
+			remaining := t(lang, "unlimited")
+			if stats.Total > 0 {
+				remaining = common.FormatTraffic(max(0, stats.Total-stats.Up-stats.Down))
+			}
+			label = remaining + " / " + timeLeftLabel(stats.ExpiryTime, lang)
 		}
 		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(label).WithStyle("primary").WithCallbackData("sub:view:"+strconv.Itoa(sub.Id))))
+	}
+	if len(rows) == 0 {
+		inst.send(chatID, t(lang, "subListEmpty"))
+		return
 	}
 	inst.send(chatID, t(lang, "menuSubs"), tu.InlineKeyboard(rows...))
 }

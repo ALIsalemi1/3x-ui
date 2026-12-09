@@ -1,6 +1,9 @@
 package panel
 
 import (
+	"errors"
+	"time"
+
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
@@ -92,4 +95,55 @@ func (s *BotService) SetAutoRenew(ownerId, subscriptionId int, enabled bool) err
 		return gorm.ErrRecordNotFound
 	}
 	return nil
+}
+
+// CleanupExpiredTrials removes the underlying expired clients while retaining
+// the bot's order history and the one-trial-per-customer flag.
+func (s *BotService) CleanupExpiredTrials(now time.Time) error {
+	db := database.GetDB()
+	var subs []model.BotSubscription
+	if err := db.Model(&model.BotSubscription{}).
+		Joins("JOIN bot_plans p ON p.id = bot_subscriptions.plan_id AND p.owner_id = bot_subscriptions.owner_id").
+		Joins("JOIN clients tr ON tr.email = bot_subscriptions.client_email AND tr.owner_id = bot_subscriptions.owner_id").
+		Where("p.is_trial = ? AND tr.expiry_time > 0 AND tr.expiry_time <= ?", true, now.UnixMilli()).
+		Find(&subs).Error; err != nil {
+		return err
+	}
+
+	clients := &service.ClientService{}
+	var failures error
+	for _, sub := range subs {
+		plan, err := s.GetPlan(sub.OwnerId, sub.PlanId)
+		if err != nil || !plan.IsTrial {
+			continue
+		}
+		var renewals int64
+		if err := db.Model(&model.BotOrder{}).
+			Where("owner_id = ? AND subscription_id = ? AND kind = ?", sub.OwnerId, sub.Id, model.BotOrderKindRenewal).
+			Where("status IN ?", []string{model.BotOrderPendingPayment, model.BotOrderPendingReview, model.BotOrderApproved}).
+			Count(&renewals).Error; err != nil {
+			failures = errors.Join(failures, err)
+			continue
+		}
+		if renewals > 0 {
+			continue
+		}
+		record, err := clients.GetRecordByEmail(nil, sub.ClientEmail)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			continue
+		}
+		if err != nil {
+			failures = errors.Join(failures, err)
+			continue
+		}
+		if record.OwnerId != sub.OwnerId || record.ExpiryTime <= 0 || record.ExpiryTime > now.UnixMilli() {
+			continue
+		}
+		restart, err := clients.Delete(&service.InboundService{}, record.Id, false)
+		if restart {
+			(&service.XrayService{}).SetToNeedRestart()
+		}
+		failures = errors.Join(failures, err)
+	}
+	return failures
 }

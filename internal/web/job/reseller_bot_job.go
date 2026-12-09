@@ -1,6 +1,8 @@
 package job
 
 import (
+	"time"
+
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/resellerbot"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
@@ -29,5 +31,8 @@ func (j *ResellerBotJob) Run() {
 		logger.Warning("reseller bot job: expire stale orders failed:", err)
 	} else if n > 0 {
 		logger.Infof("reseller bot job: expired %d stale pending order(s)", n)
+	}
+	if err := j.botService.CleanupExpiredTrials(time.Now()); err != nil {
+		logger.Warning("reseller bot job: trial cleanup failed:", err)
 	}
 }
