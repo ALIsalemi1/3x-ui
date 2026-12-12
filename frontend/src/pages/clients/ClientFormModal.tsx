@@ -133,6 +133,7 @@ interface ClientFormModalProps {
   ) => Promise<ApiMsg | null>;
   resetTraffic?: (client: ClientRecord) => Promise<ApiMsg | null>;
   onOpenChange: (open: boolean) => void;
+  onCreated?: (email: string) => void;
 }
 
 type Values = ClientFormValues & {
@@ -262,6 +263,7 @@ export default function ClientFormModal({
   save,
   resetTraffic,
   onOpenChange,
+  onCreated,
 }: ClientFormModalProps) {
   const { t } = useTranslation();
   const [messageApi, messageContextHolder] = message.useMessage();
@@ -702,8 +704,9 @@ export default function ClientFormModal({
       ? -86400000 * (Number(values.delayedDays) || 0)
       : values.expiryDate || 0;
     const totalBytes = resolveTotalBytes(client ? (client.totalGB ?? 0) : null, values.totalGB);
+    const emailKey = values.email.trim();
     const clientPayload: Record<string, unknown> = {
-      email: values.email.trim(),
+      email: emailKey,
       subId: values.subId,
       id: values.uuid,
       uuid: values.uuid,
@@ -808,10 +811,13 @@ export default function ClientFormModal({
       } else {
         msg = await save(
           { client: clientPayload, inboundIds: values.inboundIds },
-          { isEdit: false, email: clientPayload.email as string, externalLinks },
+          { isEdit: false, email: emailKey, externalLinks },
         );
       }
-      if (msg?.success) close();
+      if (msg?.success) {
+        close();
+        if (!isEdit) onCreated?.(emailKey);
+      }
     } finally {
       setSubmitting(false);
     }

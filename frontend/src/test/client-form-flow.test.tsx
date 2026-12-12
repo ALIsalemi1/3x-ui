@@ -87,38 +87,49 @@ describe('ClientFormModal - Vision flow preservation', () => {
 });
 
 it.each([
-  { name: '40 GB / 30 days', totalGB: 40 * 1024 ** 3 },
-  { name: 'Unlimited / 30 days', totalGB: 0 },
-])('prefills $name and selects every eligible inbound', async ({ name, totalGB }) => {
-  const save = vi.fn().mockResolvedValue({ success: true });
-  renderWithProviders(
-    <ClientFormModal
-      open
-      mode="add"
-      client={null}
-      inbounds={[
-        REALITY_INBOUND,
-        { ...REALITY_INBOUND, id: 5, tag: 'other-vless' },
-        { ...REALITY_INBOUND, id: 6, enable: false },
-        { ...REALITY_INBOUND, id: 7, protocol: 'socks' },
-      ]}
-      save={save}
-      onOpenChange={() => {}}
-    />,
-  );
+  { name: '40 GB / 30 days', totalGB: 40 * 1024 ** 3, success: true },
+  { name: 'Unlimited / 30 days', totalGB: 0, success: true },
+  { name: 'Unlimited / 30 days', totalGB: 0, success: false },
+])(
+  'submits $name with eligible inbounds and reports creation only on success ($success)',
+  async ({ name, totalGB, success }) => {
+    const save = vi.fn().mockResolvedValue({ success });
+    const onCreated = vi.fn();
+    renderWithProviders(
+      <ClientFormModal
+        open
+        mode="add"
+        client={null}
+        inbounds={[
+          REALITY_INBOUND,
+          { ...REALITY_INBOUND, id: 5, tag: 'other-vless' },
+          { ...REALITY_INBOUND, id: 6, enable: false },
+          { ...REALITY_INBOUND, id: 7, protocol: 'socks' },
+        ]}
+        save={save}
+        onOpenChange={() => {}}
+        onCreated={onCreated}
+      />,
+    );
 
-  const thirtyDays = 30 * 24 * 60 * 60 * 1000;
-  const preset = await screen.findByRole('button', { name });
-  const before = Date.now();
-  fireEvent.click(preset);
-  const after = Date.now();
-  expect(save).not.toHaveBeenCalled();
+    const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+    const preset = await screen.findByRole('button', { name });
+    const before = Date.now();
+    fireEvent.click(preset);
+    const after = Date.now();
+    expect(save).not.toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole('button', { name: /^Create$/ }));
-  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-  const payload = save.mock.calls[0][0];
-  expect(payload.inboundIds).toEqual([4, 5]);
-  expect(payload.client.totalGB).toBe(totalGB);
-  expect(payload.client.expiryTime).toBeGreaterThanOrEqual(before + thirtyDays);
-  expect(payload.client.expiryTime).toBeLessThanOrEqual(after + thirtyDays);
-});
+    fireEvent.click(screen.getByRole('button', { name: /^Create$/ }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const payload = save.mock.calls[0][0];
+    expect(payload.inboundIds).toEqual([4, 5]);
+    expect(payload.client.totalGB).toBe(totalGB);
+    expect(payload.client.expiryTime).toBeGreaterThanOrEqual(before + thirtyDays);
+    expect(payload.client.expiryTime).toBeLessThanOrEqual(after + thirtyDays);
+    if (success) {
+      expect(onCreated).toHaveBeenCalledExactlyOnceWith(payload.client.email);
+    } else {
+      expect(onCreated).not.toHaveBeenCalled();
+    }
+  },
+);

@@ -787,9 +787,10 @@ export default function ClientsPage() {
   const onShowQr = useCallback(
     async (email: string) => {
       const row = rowsByEmail.current.get(email);
-      if (!row) return;
-      const full = await hydrate(row.email);
-      setQrClient(full ? { ...row, ...full.client, inboundIds: full.inboundIds } : row);
+      const full = await hydrate(email);
+      const qrRecord = full ? { ...row, ...full.client, inboundIds: full.inboundIds } : row;
+      if (!qrRecord) return;
+      setQrClient(qrRecord);
       setViewingTunnelAllowedIPs(full?.tunnelAllowedIPs ?? {});
       setQrOpen(true);
     },
@@ -1947,6 +1948,7 @@ export default function ClientsPage() {
             save={onSave}
             resetTraffic={resetTraffic}
             onOpenChange={setFormOpen}
+            onCreated={onShowQr}
           />
         </LazyMount>
         <LazyMount when={infoOpen}>
