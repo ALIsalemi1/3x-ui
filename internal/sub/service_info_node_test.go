@@ -14,6 +14,18 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
+func TestInfoNodeShowsUnlimitedTrafficAndDays(t *testing.T) {
+	svc := &SubService{
+		subInfoNodeEnable: true,
+		subscriptionBody:  true,
+		remarkTemplate:    service.DefaultRemarkTemplate,
+	}
+	mode, remark := svc.resolveInfoNodeRemark("test", []string{"salemi"}, xray.ClientTraffic{}, true)
+	if mode != infoNodeActive || remark != "salemi|📊∞|⏳∞D" {
+		t.Fatalf("info node = (%v, %q), want active with unlimited traffic and days", mode, remark)
+	}
+}
+
 func setupInfoNodeTestDB(t *testing.T) {
 	t.Helper()
 	dbtest.InitDB(t, t.TempDir()+"/test_infonode.db")

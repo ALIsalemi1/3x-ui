@@ -449,6 +449,7 @@ func (s *SubService) resolveInfoNodeRemark(subId string, uniqueEmails []string, 
 	}
 
 	if hasEntries {
+		ctx.showUnlimited = true
 		tmpl := s.remarkTemplate
 		if tmpl == "" {
 			tmpl = service.DefaultRemarkTemplate

@@ -20,12 +20,13 @@ import (
 // {{HOST}} token only — it never substitutes the inbound's remark as the config
 // name (use {{INBOUND}} and {{HOST}} side by side to show both).
 type remarkContext struct {
-	client     model.Client
-	stats      xray.ClientTraffic
-	inbound    *model.Inbound
-	hostRemark string
-	transport  string
-	security   string
+	showUnlimited bool
+	client        model.Client
+	stats         xray.ClientTraffic
+	inbound       *model.Inbound
+	hostRemark    string
+	transport     string
+	security      string
 }
 
 // configName is the display name for a link: always the inbound's own remark.
@@ -168,7 +169,7 @@ func expandSegment(seg string, ctx remarkContext) (string, bool) {
 	for i, tok := range tokens {
 		val := remarkVarValue(tok.name, ctx)
 		values[i] = val
-		if val != "" && (!unlimitedDropTokens[tok.name] || val != unlimitedMark) {
+		if val != "" && (ctx.showUnlimited || !unlimitedDropTokens[tok.name] || val != unlimitedMark) {
 			hasOtherValue = true
 		}
 	}
