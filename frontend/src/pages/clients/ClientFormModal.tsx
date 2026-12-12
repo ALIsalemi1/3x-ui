@@ -54,6 +54,13 @@ import './ClientFormModal.css';
 
 const FLOW_OPTIONS = Object.values(TLS_FLOW_CONTROL);
 const VMESS_SECURITY_OPTIONS = ['auto', 'aes-128-gcm', 'chacha20-poly1305'] as const;
+const CLIENT_PLAN_PRESETS = [
+  { gb: 10, days: 30 },
+  { gb: 20, days: 30 },
+  { gb: 30, days: 30 },
+  { gb: 40, days: 3 },
+  { gb: 50, days: 30 },
+] as const;
 
 const MULTI_CLIENT_PROTOCOLS = new Set([
   'shadowsocks',
@@ -567,6 +574,24 @@ export default function ClientFormModal({
     [inbounds, inboundIds],
   );
 
+  function applyPlanPreset(gb: number, days: number) {
+    methods.setValue('totalGB', gb);
+    if (methods.getValues('delayedStart')) {
+      methods.setValue('delayedDays', days);
+    } else {
+      methods.setValue(
+        'expiryDate',
+        dayjs()
+          .add(days * 24, 'hour')
+          .valueOf(),
+      );
+    }
+    methods.setValue(
+      'inboundIds',
+      inboundOptions.map(({ value }) => value),
+    );
+  }
+
   const expiryDayjs = useMemo<Dayjs | null>(
     () => (expiryDate > 0 ? dayjs(expiryDate) : null),
     [expiryDate],
@@ -846,6 +871,21 @@ export default function ClientFormModal({
                   label: t('pages.clients.tabBasics'),
                   children: (
                     <>
+                      {!isEdit && (
+                        <Form.Item label={t('pages.clients.quickPlans')}>
+                          <Space size="small" wrap>
+                            {CLIENT_PLAN_PRESETS.map(({ gb, days }) => (
+                              <Button
+                                key={gb}
+                                disabled={submitting || inboundOptions.length === 0}
+                                onClick={() => applyPlanPreset(gb, days)}
+                              >
+                                {t('pages.clients.quickPlan', { gb, days })}
+                              </Button>
+                            ))}
+                          </Space>
+                        </Form.Item>
+                      )}
                       <Row gutter={16}>
                         <Col xs={24} md={12}>
                           <Form.Item label={t('pages.clients.email')} required>

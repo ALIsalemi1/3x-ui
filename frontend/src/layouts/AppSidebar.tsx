@@ -37,6 +37,7 @@ import {
   TeamOutlined,
   ToolOutlined,
   TranslationOutlined,
+  WalletOutlined,
 } from '@ant-design/icons';
 
 import { HttpUtil, LanguageManager } from '@/utils';
@@ -62,6 +63,7 @@ let hoveredAcrossRemounts = false;
 
 type IconName =
   | 'dashboard'
+  | 'wallet'
   | 'inbound'
   | 'team'
   | 'groups'
@@ -77,6 +79,7 @@ type IconName =
 
 const iconByName: Record<IconName, ComponentType> = {
   dashboard: DashboardOutlined,
+  wallet: WalletOutlined,
   inbound: ImportOutlined,
   team: TeamOutlined,
   groups: TagsOutlined,
@@ -246,7 +249,7 @@ export default function AppSidebar() {
   const tabs = useMemo<{ key: string; icon: IconName; title: string }[]>(() => {
     const allTabs: { key: string; icon: IconName; title: string }[] = [
       { key: '/', icon: 'dashboard', title: t('menu.dashboard') },
-      { key: '/reseller', icon: 'dashboard', title: t('pages.reseller.title', 'Reseller') },
+      { key: '/reseller', icon: 'wallet', title: t('pages.reseller.title', 'Reseller') },
       { key: '/inbounds', icon: 'inbound', title: t('menu.inbounds') },
       { key: '/clients', icon: 'team', title: t('menu.clients') },
       { key: '/groups', icon: 'groups', title: t('menu.groups') },

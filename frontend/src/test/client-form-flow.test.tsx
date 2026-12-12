@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from '@/hooks/useTheme';
 import ClientFormModal from '@/pages/clients/ClientFormModal';
 import type { ClientRecord, InboundOption } from '@/hooks/useClients';
+import { renderWithProviders } from './test-utils';
 
 function makeQC() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -83,4 +84,38 @@ describe('ClientFormModal - Vision flow preservation', () => {
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(savedFlow(save)).toBe('xtls-rprx-vision');
   });
+});
+
+it('prefills the three-day plan and every eligible inbound before creating the client', async () => {
+  const save = vi.fn().mockResolvedValue({ success: true });
+  renderWithProviders(
+    <ClientFormModal
+      open
+      mode="add"
+      client={null}
+      inbounds={[
+        REALITY_INBOUND,
+        { ...REALITY_INBOUND, id: 5, tag: 'other-vless' },
+        { ...REALITY_INBOUND, id: 6, enable: false },
+        { ...REALITY_INBOUND, id: 7, protocol: 'socks' },
+      ]}
+      save={save}
+      onOpenChange={() => {}}
+    />,
+  );
+
+  const threeDays = 3 * 24 * 60 * 60 * 1000;
+  const preset = await screen.findByRole('button', { name: '40 GB / 3 days' });
+  const before = Date.now();
+  fireEvent.click(preset);
+  const after = Date.now();
+  expect(save).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: /^Create$/ }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  const payload = save.mock.calls[0][0];
+  expect(payload.inboundIds).toEqual([4, 5]);
+  expect(payload.client.totalGB).toBe(40 * 1024 ** 3);
+  expect(payload.client.expiryTime).toBeGreaterThanOrEqual(before + threeDays);
+  expect(payload.client.expiryTime).toBeLessThanOrEqual(after + threeDays);
 });

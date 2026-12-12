@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -228,6 +229,14 @@ func (a *ClientController) create(c *gin.Context) {
 	}
 	user := session.GetLoginUser(c)
 	if user.Role == "reseller" {
+		if user.AllowedInboundsMode == "select" {
+			for _, id := range payload.InboundIds {
+				if !slices.Contains(user.AllowedInboundIds, id) {
+					c.AbortWithStatus(http.StatusForbidden)
+					return
+				}
+			}
+		}
 		payload.Client.OwnerId = user.Id
 	}
 	needRestart, err := a.clientService.Create(&a.inboundService, &payload)

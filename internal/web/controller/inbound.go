@@ -169,7 +169,7 @@ func (a *InboundController) getInboundOptions(c *gin.Context) {
 	var options []service.InboundOption
 	var err error
 	if user.Role == "reseller" {
-		if user.AllowedInboundsMode == "select" && len(user.AllowedInboundIds) > 0 {
+		if user.AllowedInboundsMode == "select" {
 			options, err = a.inboundService.GetInboundOptionsByIds(user.AllowedInboundIds)
 		} else {
 			options, err = a.inboundService.GetInboundOptions(0)

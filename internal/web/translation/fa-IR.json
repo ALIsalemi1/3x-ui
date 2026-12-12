@@ -772,6 +772,8 @@
     },
     "clients": {
       "tabBasics": "پایه",
+      "quickPlans": "پلن‌های آماده",
+      "quickPlan": "{gb} گیگ / {days} روز",
       "tabCredentials": "اطلاعات اتصال",
       "tabLinks": "لینک‌ها",
       "wireguardConfig": "پیکربندی WireGuard",
