@@ -774,6 +774,7 @@
       "tabBasics": "Basics",
       "quickPlans": "Quick plans",
       "quickPlan": "{gb} GB / {days} days",
+      "quickPlanUnlimited": "Unlimited / {days} days",
       "tabCredentials": "Credentials",
       "tabLinks": "Links",
       "wireguardConfig": "WireGuard config",

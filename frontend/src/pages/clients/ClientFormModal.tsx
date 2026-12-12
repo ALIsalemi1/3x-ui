@@ -60,6 +60,7 @@ const CLIENT_PLAN_PRESETS = [
   { gb: 30, days: 30 },
   { gb: 40, days: 30 },
   { gb: 50, days: 30 },
+  { gb: 0, days: 30 },
 ] as const;
 
 const MULTI_CLIENT_PROTOCOLS = new Set([
@@ -880,7 +881,12 @@ export default function ClientFormModal({
                                 disabled={submitting || inboundOptions.length === 0}
                                 onClick={() => applyPlanPreset(gb, days)}
                               >
-                                {t('pages.clients.quickPlan', { gb, days })}
+                                {gb === 0
+                                  ? t('pages.clients.quickPlanUnlimited', {
+                                      days,
+                                      defaultValue: 'Unlimited / {days} days',
+                                    })
+                                  : t('pages.clients.quickPlan', { gb, days })}
                               </Button>
                             ))}
                           </Space>

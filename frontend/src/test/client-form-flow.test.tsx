@@ -86,7 +86,10 @@ describe('ClientFormModal - Vision flow preservation', () => {
   });
 });
 
-it('prefills the 40 GB plan for 30 days and selects every eligible inbound', async () => {
+it.each([
+  { name: '40 GB / 30 days', totalGB: 40 * 1024 ** 3 },
+  { name: 'Unlimited / 30 days', totalGB: 0 },
+])('prefills $name and selects every eligible inbound', async ({ name, totalGB }) => {
   const save = vi.fn().mockResolvedValue({ success: true });
   renderWithProviders(
     <ClientFormModal
@@ -105,7 +108,7 @@ it('prefills the 40 GB plan for 30 days and selects every eligible inbound', asy
   );
 
   const thirtyDays = 30 * 24 * 60 * 60 * 1000;
-  const preset = await screen.findByRole('button', { name: '40 GB / 30 days' });
+  const preset = await screen.findByRole('button', { name });
   const before = Date.now();
   fireEvent.click(preset);
   const after = Date.now();
@@ -115,7 +118,7 @@ it('prefills the 40 GB plan for 30 days and selects every eligible inbound', asy
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
   const payload = save.mock.calls[0][0];
   expect(payload.inboundIds).toEqual([4, 5]);
-  expect(payload.client.totalGB).toBe(40 * 1024 ** 3);
+  expect(payload.client.totalGB).toBe(totalGB);
   expect(payload.client.expiryTime).toBeGreaterThanOrEqual(before + thirtyDays);
   expect(payload.client.expiryTime).toBeLessThanOrEqual(after + thirtyDays);
 });
