@@ -1,9 +1,11 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import AppSidebar from '@/layouts/AppSidebar';
-import { renderWithProviders } from './test-utils';
+import { keys } from '@/api/queryKeys';
+import { HttpUtil, Msg } from '@/utils';
+import { makeTestQueryClient, renderWithProviders } from './test-utils';
 
 vi.mock('@/api/queries/useAllSettings', () => ({
   useAllSettings: () => ({ allSetting: {} }),
@@ -15,13 +17,15 @@ afterEach(() => {
 
 // rc-menu registers its items in a microtask after render; settle it inside act().
 async function renderSidebar() {
+  const queryClient = makeTestQueryClient();
   const view = renderWithProviders(
     <MemoryRouter>
       <AppSidebar />
     </MemoryRouter>,
+    { queryClient },
   );
   await act(async () => {});
-  return view;
+  return { ...view, queryClient };
 }
 
 test('keeps the sidebar expanded after pinning it from the header and restores the choice', async () => {
@@ -74,3 +78,29 @@ test('labels the palette shortcut with the modifier the platform actually uses',
   const chip = view.container.querySelector('.sidebar-command-kbd');
   expect(chip?.textContent).toBe('CtrlK');
 });
+
+test.each(['reseller', 'admin'])(
+  'only exposes owner navigation after confirming the role %s',
+  async (role) => {
+    let resolveRole!: (response: Msg<{ role: string }>) => void;
+    const pendingRole = new Promise<Msg<{ role: string }>>((resolve) => {
+      resolveRole = resolve;
+    });
+    vi.mocked(HttpUtil.get).mockImplementationOnce(() => pendingRole);
+
+    const { queryClient } = await renderSidebar();
+    expect(screen.getByRole('menuitem', { name: /Clients/i })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: /Nodes/i })).toBeNull();
+
+    resolveRole(new Msg(true, '', { role }));
+    await waitFor(() => {
+      expect(queryClient.getQueryData(keys.user.role())).toBe(role);
+    });
+
+    if (role === 'admin') {
+      expect(await screen.findByRole('menuitem', { name: /Nodes/i })).toBeTruthy();
+    } else {
+      expect(screen.queryByRole('menuitem', { name: /Nodes/i })).toBeNull();
+    }
+  },
+);

@@ -4,14 +4,18 @@ import { MemoryRouter } from 'react-router';
 
 import CommandPalette from '@/components/command-palette/CommandPalette';
 import { commandPaletteStore } from '@/components/command-palette/useCommandPalette';
+import { keys } from '@/api/queryKeys';
 import { HttpUtil, Msg } from '@/utils';
-import { renderWithProviders } from './test-utils';
+import { makeTestQueryClient, renderWithProviders } from './test-utils';
 
-function renderPalette() {
+function renderPalette(role?: string) {
+  const queryClient = makeTestQueryClient();
+  if (role) queryClient.setQueryData(keys.user.role(), role);
   return renderWithProviders(
     <MemoryRouter>
       <CommandPalette />
     </MemoryRouter>,
+    { queryClient },
   );
 }
 
@@ -102,7 +106,7 @@ describe('CommandPalette component', () => {
   });
 
   it('filters items when typing a search query', async () => {
-    renderPalette();
+    renderPalette('admin');
     act(() => {
       commandPaletteStore.open();
     });
@@ -111,6 +115,17 @@ describe('CommandPalette component', () => {
     fireEvent.change(input, { target: { value: 'settings' } });
 
     expect(screen.getAllByText(/Panel Settings/i).length).toBeGreaterThan(0);
+  });
+
+  it('omits owner navigation and actions for a reseller', () => {
+    renderPalette('reseller');
+    act(() => {
+      commandPaletteStore.open();
+    });
+
+    expect(screen.getAllByText('Clients').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Panel Settings/i)).toBeNull();
+    expect(screen.queryByText(/Restart Xray/i)).toBeNull();
   });
 
   it('resets query on close and does not persist query on reopen', async () => {

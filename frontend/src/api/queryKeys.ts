@@ -1,4 +1,7 @@
 export const keys = {
+  user: {
+    role: () => ['user', 'role'] as const,
+  },
   server: {
     status: () => ['server', 'status'] as const,
     fail2banStatus: () => ['server', 'fail2banStatus'] as const,

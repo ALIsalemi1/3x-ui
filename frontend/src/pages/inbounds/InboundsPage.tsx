@@ -39,6 +39,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useNodesQuery } from '@/api/queries/useNodesQuery';
 import { useHostsQuery } from '@/api/queries/useHostsQuery';
+import { usePanelAdmin } from '@/api/queries/usePanelAdmin';
 import { withHostEndpoints } from '@/lib/hosts/host-link';
 import AppSidebar from '@/layouts/AppSidebar';
 const TextModal = lazy(() => import('@/components/feedback/TextModal'));
@@ -191,14 +192,7 @@ export default function InboundsPage() {
   const [promptType, setPromptType] = useState<'textarea' | 'input'>('textarea');
   const [promptInitial, setPromptInitial] = useState('');
 
-  const [isReadonly, setIsReadonly] = useState(false);
-  useEffect(() => {
-    HttpUtil.get<{ role: string }>('/panel/api/user/info', undefined, { silent: true })
-      .then((resp) => {
-        if (resp.obj?.role === 'reseller') setIsReadonly(true);
-      })
-      .catch(() => {});
-  }, []);
+  const isReadonly = !usePanelAdmin();
   const [promptJson, setPromptJson] = useState(false);
   const [promptLoading, setPromptLoading] = useState(false);
   const [promptHandler, setPromptHandler] = useState<

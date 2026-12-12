@@ -40,6 +40,7 @@ import { ClipboardManager, HttpUtil, SizeFormatter } from '@/utils';
 import { activateOnKey } from '@/utils/a11y';
 import { useInboundOptions } from '@/api/queries/useInboundOptions';
 import { useAllSettings } from '@/api/queries/useAllSettings';
+import { usePanelAdmin } from '@/api/queries/usePanelAdmin';
 import { useTheme } from '@/hooks/useTheme';
 import type { ClientRecord, InboundOption } from '@/schemas/client';
 import { commandPaletteStore, useCommandPalette } from './useCommandPalette';
@@ -68,6 +69,7 @@ export default function CommandPalette() {
   const { isDark, isUltra, toggleTheme, toggleUltra, antdThemeConfig } = useTheme();
   const { isOpen, close } = useCommandPalette();
   const { allSetting } = useAllSettings();
+  const isAdmin = usePanelAdmin();
   const { data: inbounds = [] } = useInboundOptions();
 
   const [query, setQuery] = useState('');
@@ -423,6 +425,7 @@ export default function CommandPalette() {
     ];
 
     pages
+      .filter(({ path }) => isAdmin || ['/', '/inbounds', '/clients'].includes(path))
       .filter((p) => matches(p.title, undefined, p.keywords))
       .forEach((p) => {
         list.push({
@@ -568,7 +571,7 @@ export default function CommandPalette() {
       },
     ];
 
-    settingsSubSections
+    (isAdmin ? settingsSubSections : [])
       .filter((s) => matches(s.title, s.subtitle, s.keywords))
       .forEach((s) => {
         list.push({
@@ -630,13 +633,17 @@ export default function CommandPalette() {
       },
     ];
 
-    actions.filter((a) => matches(a.title, a.subtitle, a.keywords)).forEach((a) => list.push(a));
+    actions
+      .filter(({ id }) => isAdmin || !['act-restart-xray', 'act-add-inbound'].includes(id))
+      .filter((a) => matches(a.title, a.subtitle, a.keywords))
+      .forEach((a) => list.push(a));
 
     return list;
   }, [
     query,
     clientSearch,
     inbounds,
+    isAdmin,
     isDark,
     isUltra,
     allSetting.subURI,

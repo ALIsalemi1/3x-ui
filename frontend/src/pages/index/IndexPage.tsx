@@ -19,6 +19,7 @@ import {
 } from '@/models/status';
 import { useTheme } from '@/hooks/useTheme';
 import { useStatusQuery } from '@/api/queries/useStatusQuery';
+import { usePanelAdmin } from '@/api/queries/usePanelAdmin';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import AppSidebar from '@/layouts/AppSidebar';
 import { LazyMount } from '@/components/utility';
@@ -58,7 +59,7 @@ export default function IndexPage() {
     latestVersion: '',
     updateAvailable: false,
   });
-  const [isAdmin, setIsAdmin] = useState(true);
+  const isAdmin = usePanelAdmin();
 
   const basePath = window.X_UI_BASE_PATH || '';
 
@@ -90,11 +91,6 @@ export default function IndexPage() {
     HttpUtil.get<PanelUpdateInfo>('/panel/api/server/getPanelUpdateInfo').then((msg) => {
       if (msg?.success && msg.obj) setPanelUpdateInfo(msg.obj);
     });
-    HttpUtil.get<{ role: string }>('/panel/api/user/info', undefined, { silent: true })
-      .then((resp) => {
-        if (resp.obj?.role) setIsAdmin(resp.obj.role === 'admin');
-      })
-      .catch(() => {});
   }, []);
 
   const displayVersion = useMemo(

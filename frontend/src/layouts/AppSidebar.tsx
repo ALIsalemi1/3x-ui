@@ -43,6 +43,7 @@ import { HttpUtil, LanguageManager } from '@/utils';
 import { formatPanelVersion } from '@/lib/panel-version';
 import { pauseAnimationsUntilLeave, useTheme } from '@/hooks/useTheme';
 import { useAllSettings } from '@/api/queries/useAllSettings';
+import { usePanelAdmin } from '@/api/queries/usePanelAdmin';
 import PanelBrand from '@/components/ui/PanelBrand';
 import { useCommandPalette } from '@/components/command-palette/useCommandPalette';
 import './AppSidebar.css';
@@ -211,23 +212,7 @@ export default function AppSidebar() {
   const [hovered, setHovered] = useState(() => hoveredAcrossRemounts);
   const [pinned, setPinned] = useState(readSidebarPinned);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [userRole, setUserRole] = useState<string>('');
-  const [roleFetched, setRoleFetched] = useState(false);
-
-  useEffect(() => {
-    HttpUtil.get<{ role: string }>('/panel/api/user/info', undefined, { silent: true })
-      .then((resp) => {
-        if (resp.obj?.role) {
-          setUserRole(resp.obj.role);
-        }
-        setRoleFetched(true);
-      })
-      .catch(() => {
-        setRoleFetched(true);
-      });
-  }, []);
-
-  const isAdmin = roleFetched ? userRole === 'admin' : true;
+  const isAdmin = usePanelAdmin();
 
   const railCollapsed = !hovered && !pinned;
   const railStyle = useMemo(
