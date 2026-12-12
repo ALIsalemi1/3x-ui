@@ -65,7 +65,8 @@ func (a *APIController) checkAPIAuth(c *gin.Context) {
 		c.Next()
 		return
 	}
-	if !session.IsLogin(c) {
+	user := session.GetLoginUser(c)
+	if user == nil {
 		// A presented Bearer token is not an anonymous scan: return 401 so
 		// callers can distinguish a bad/disabled token from a wrong base path
 		// (NoRoute still 404s). XHR keeps 401; bare unauthenticated stays 404.
@@ -77,6 +78,7 @@ func (a *APIController) checkAPIAuth(c *gin.Context) {
 		}
 		return
 	}
+	session.SetAPIAuthUser(c, user)
 	c.Next()
 }
 

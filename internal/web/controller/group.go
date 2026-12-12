@@ -142,6 +142,9 @@ func (a *GroupController) bulkAdd(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), common.NewError("group name is required"))
 		return
 	}
+	if !checkClientEmails(c, req.Emails...) {
+		return
+	}
 	affected, err := a.clientService.AddToGroup(req.Emails, req.Group)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
@@ -159,6 +162,9 @@ func (a *GroupController) bulkRemove(c *gin.Context) {
 	var req bulkRemoveFromGroupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	if !checkClientEmails(c, req.Emails...) {
 		return
 	}
 	affected, err := a.clientService.RemoveFromGroup(req.Emails)

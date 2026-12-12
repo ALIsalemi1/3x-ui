@@ -772,6 +772,9 @@
     },
     "clients": {
       "tabBasics": "基本",
+      "quickPlans": "クイックプラン",
+      "quickPlan": "{gb} GB / {days} 日",
+      "quickPlanUnlimited": "無制限 / {days} 日",
       "tabCredentials": "認証情報",
       "tabLinks": "リンク",
       "wireguardConfig": "WireGuard 設定",

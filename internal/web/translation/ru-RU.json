@@ -772,6 +772,9 @@
     },
     "clients": {
       "tabBasics": "Основные",
+      "quickPlans": "Готовые планы",
+      "quickPlan": "{gb} ГБ / {days} дн.",
+      "quickPlanUnlimited": "Без лимита / {days} дн.",
       "tabCredentials": "Учетные данные",
       "tabLinks": "Ссылки",
       "wireguardConfig": "Конфигурация WireGuard",

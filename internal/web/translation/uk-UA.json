@@ -772,6 +772,9 @@
     },
     "clients": {
       "tabBasics": "Основні",
+      "quickPlans": "Готові плани",
+      "quickPlan": "{gb} ГБ / {days} днів",
+      "quickPlanUnlimited": "Без обмежень / {days} днів",
       "tabCredentials": "Облікові дані",
       "tabLinks": "Посилання",
       "wireguardConfig": "Конфігурація WireGuard",

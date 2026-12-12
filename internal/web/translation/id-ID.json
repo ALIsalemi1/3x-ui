@@ -772,6 +772,9 @@
     },
     "clients": {
       "tabBasics": "Dasar",
+      "quickPlans": "Paket cepat",
+      "quickPlan": "{gb} GB / {days} hari",
+      "quickPlanUnlimited": "Tanpa batas / {days} hari",
       "tabCredentials": "Kredensial",
       "tabLinks": "Tautan",
       "wireguardConfig": "Konfigurasi WireGuard",

@@ -55,20 +55,20 @@ func NewClientController(g *gin.RouterGroup) *ClientController {
 func (a *ClientController) initRouter(g *gin.RouterGroup) {
 	g.GET("/list", a.list)
 	g.GET("/list/paged", a.listPaged)
-	g.GET("/get/:email", a.get)
+	g.GET("/get/:email", requireOwnedClientEmail, a.get)
 	g.GET("/get/tgId/:tgId", a.getByTgId)
-	g.GET("/traffic/:email", a.getTrafficByEmail)
+	g.GET("/traffic/:email", requireOwnedClientEmail, a.getTrafficByEmail)
 	g.GET("/subLinks/:subId", a.getSubLinks)
-	g.GET("/links/:email", a.getClientLinks)
+	g.GET("/links/:email", requireOwnedClientEmail, a.getClientLinks)
 	g.POST("/happLink/:id", a.generateHappLink)
 
 	g.POST("/add", a.create)
 	g.POST("/renewalPreview", a.renewalPreview)
-	g.POST("/update/:email", a.update)
-	g.POST("/del/:email", a.delete)
-	g.POST("/:email/attach", a.attach)
-	g.POST("/:email/detach", a.detach)
-	g.POST("/:email/externalLinks", a.setExternalLinks)
+	g.POST("/update/:email", requireOwnedClientEmail, a.update)
+	g.POST("/del/:email", requireOwnedClientEmail, a.delete)
+	g.POST("/:email/attach", requireOwnedClientEmail, a.attach)
+	g.POST("/:email/detach", requireOwnedClientEmail, a.detach)
+	g.POST("/:email/externalLinks", requireOwnedClientEmail, a.setExternalLinks)
 	g.GET("/export", a.export)
 	g.POST("/import", a.importClients)
 	g.POST("/delOrphans", a.delOrphans)
@@ -82,13 +82,13 @@ func (a *ClientController) initRouter(g *gin.RouterGroup) {
 	g.POST("/bulkAttach", a.bulkAttach)
 	g.POST("/bulkDetach", a.bulkDetach)
 	g.POST("/bulkResetTraffic", a.bulkResetTraffic)
-	g.POST("/resetTraffic/:email", a.resetTrafficByEmail)
-	g.POST("/updateTraffic/:email", a.updateTrafficByEmail)
-	g.POST("/ips/:email", a.getIps)
-	g.POST("/clearIps/:email", a.clearIps)
-	g.POST("/hwids/:email", a.getHwids)
-	g.DELETE("/hwids/:email", a.clearHwids)
-	g.DELETE("/hwids/:email/:id", a.deleteHwid)
+	g.POST("/resetTraffic/:email", requireOwnedClientEmail, a.resetTrafficByEmail)
+	g.POST("/updateTraffic/:email", requireOwnedClientEmail, a.updateTrafficByEmail)
+	g.POST("/ips/:email", requireOwnedClientEmail, a.getIps)
+	g.POST("/clearIps/:email", requireOwnedClientEmail, a.clearIps)
+	g.POST("/hwids/:email", requireOwnedClientEmail, a.getHwids)
+	g.DELETE("/hwids/:email", requireOwnedClientEmail, a.clearHwids)
+	g.DELETE("/hwids/:email/:id", requireOwnedClientEmail, a.deleteHwid)
 	g.POST("/onlines", a.onlines)
 	g.POST("/onlinesByGuid", a.onlinesByGuid)
 	g.POST("/clientIpsByGuid", a.clientIpsByGuid)
@@ -131,6 +131,7 @@ func (a *ClientController) listPaged(c *gin.Context) {
 	user := session.GetLoginUser(c)
 	if user.Role == "reseller" {
 		params.OwnerID = user.Id
+		params.GroupOwnerID = user.Id
 	}
 	resp, err := a.clientService.ListPaged(&a.inboundService, &a.settingService, params)
 	if err != nil {
@@ -209,8 +210,12 @@ func (a *ClientController) getByTgId(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
 		return
 	}
+	user := resellerUser(c)
 	results := make([]gin.H, 0, len(records))
 	for _, rec := range records {
+		if user != nil && rec.OwnerId != user.Id {
+			continue
+		}
 		payload, err := a.buildClientPayload(rec)
 		if err != nil {
 			jsonMsg(c, I18nWeb(c, "get"), err)
@@ -228,16 +233,8 @@ func (a *ClientController) create(c *gin.Context) {
 		return
 	}
 	user := session.GetLoginUser(c)
-	if user.Role == "reseller" {
-		if user.AllowedInboundsMode == "select" {
-			for _, id := range payload.InboundIds {
-				if !slices.Contains(user.AllowedInboundIds, id) {
-					c.AbortWithStatus(http.StatusForbidden)
-					return
-				}
-			}
-		}
-		payload.Client.OwnerId = user.Id
+	if user.Role == "reseller" && !checkClientCreate(c, user, &payload) {
+		return
 	}
 	needRestart, err := a.clientService.Create(&a.inboundService, &payload)
 	// Flagged before the error check: a partly-applied create leaves clients
@@ -267,6 +264,9 @@ func (a *ClientController) update(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
+	if user := resellerUser(c); user != nil {
+		req.OwnerId = user.Id
+	}
 	if req.Enable {
 		var locked bool
 		database.GetDB().Model(&model.ClientRecord{}).Where("email = ?", email).Pluck("locked", &locked)
@@ -276,6 +276,9 @@ func (a *ClientController) update(c *gin.Context) {
 		}
 	}
 	inboundFilter := parseInboundIdsQuery(c.Query("inboundIds"))
+	if !checkInboundIDs(c, inboundFilter) {
+		return
+	}
 	needRestart, err := a.clientService.UpdateByEmail(&a.inboundService, email, req.Client, req.LimitHwid, inboundFilter...)
 	// Flagged before the error check: a partly-applied edit leaves the change
 	// committed on the inbounds that succeeded, and those still need the restart.
@@ -328,6 +331,9 @@ func (a *ClientController) attach(c *gin.Context) {
 	var body attachDetachBody
 	if err := c.ShouldBindJSON(&body); err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	if !checkInboundIDs(c, body.InboundIds) {
 		return
 	}
 	needRestart, err := a.clientService.AttachByEmail(&a.inboundService, email, body.InboundIds)
@@ -389,6 +395,9 @@ func (a *ClientController) bulkAdjust(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
+	if !checkClientEmails(c, req.Emails...) {
+		return
+	}
 	result, needRestart, err := a.clientService.BulkAdjust(&a.inboundService, req.Emails, req.AddDays, req.AddBytes, req.Flow, req.LimitHwid, req.AdTag)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
@@ -417,6 +426,9 @@ func (a *ClientController) bulkAttach(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
+	if !checkClientEmails(c, req.Emails...) || !checkInboundIDs(c, req.InboundIds) {
+		return
+	}
 	result, needRestart, err := a.clientService.BulkAttach(&a.inboundService, req.Emails, req.InboundIds)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
@@ -440,6 +452,9 @@ func (a *ClientController) bulkDetach(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
+	if !checkClientEmails(c, req.Emails...) {
+		return
+	}
 	result, needRestart, err := a.clientService.BulkDetach(&a.inboundService, req.Emails, req.InboundIds)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
@@ -456,6 +471,9 @@ func (a *ClientController) bulkDelete(c *gin.Context) {
 	var req bulkDeleteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	if !checkClientEmails(c, req.Emails...) {
 		return
 	}
 	result, needRestart, err := a.clientService.BulkDelete(&a.inboundService, req.Emails, req.KeepTraffic)
@@ -488,6 +506,9 @@ func (a *ClientController) bulkSetEnable(c *gin.Context, enable bool) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
+	if !checkClientEmails(c, req.Emails...) {
+		return
+	}
 	result, needRestart, err := a.clientService.BulkSetEnable(&a.inboundService, req.Emails, enable)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
@@ -509,7 +530,9 @@ func (a *ClientController) bulkCreate(c *gin.Context) {
 	user := session.GetLoginUser(c)
 	if user.Role == "reseller" {
 		for i := range payloads {
-			payloads[i].Client.OwnerId = user.Id
+			if !checkClientCreate(c, user, &payloads[i]) {
+				return
+			}
 		}
 	}
 	result, needRestart, err := a.clientService.BulkCreate(&a.inboundService, payloads)
@@ -680,19 +703,74 @@ func (a *ClientController) deleteHwid(c *gin.Context) {
 }
 
 func (a *ClientController) onlines(c *gin.Context) {
-	jsonObj(c, a.inboundService.GetOnlineClients(), nil)
+	emails := a.inboundService.GetOnlineClients()
+	if user := resellerUser(c); user != nil {
+		owned, err := ownedEmailSet(user.Id)
+		if err != nil {
+			jsonObj(c, nil, err)
+			return
+		}
+		emails = filterAllowedStrings(emails, owned)
+	}
+	jsonObj(c, emails, nil)
 }
 
 func (a *ClientController) onlinesByGuid(c *gin.Context) {
-	jsonObj(c, a.inboundService.GetOnlineClientsByGuid(), nil)
+	byGuid := a.inboundService.GetOnlineClientsByGuid()
+	if user := resellerUser(c); user != nil {
+		owned, err := ownedEmailSet(user.Id)
+		if err != nil {
+			jsonObj(c, nil, err)
+			return
+		}
+		filtered := make(map[string][]string)
+		for guid, emails := range byGuid {
+			if emails = filterAllowedStrings(emails, owned); len(emails) > 0 {
+				filtered[guid] = emails
+			}
+		}
+		byGuid = filtered
+	}
+	jsonObj(c, byGuid, nil)
 }
 
 func (a *ClientController) activeInbounds(c *gin.Context) {
-	jsonObj(c, a.inboundService.GetActiveInboundsByGuid(), nil)
+	byGuid := a.inboundService.GetActiveInboundsByGuid()
+	if user := resellerUser(c); user != nil && user.AllowedInboundsMode == "select" {
+		options, err := a.inboundService.GetInboundOptionsByIds(user.AllowedInboundIds)
+		if err != nil {
+			jsonObj(c, nil, err)
+			return
+		}
+		allowed := make(map[string]bool, len(options))
+		for _, option := range options {
+			allowed[option.Tag] = true
+		}
+		filtered := make(map[string][]string)
+		for guid, tags := range byGuid {
+			if tags = filterAllowedStrings(tags, allowed); len(tags) > 0 {
+				filtered[guid] = tags
+			}
+		}
+		byGuid = filtered
+	}
+	jsonObj(c, byGuid, nil)
 }
 
 func (a *ClientController) lastOnline(c *gin.Context) {
 	data, err := a.inboundService.GetClientsLastOnline()
+	if user := resellerUser(c); user != nil && err == nil {
+		owned, err := ownedEmailSet(user.Id)
+		if err != nil {
+			jsonObj(c, nil, err)
+			return
+		}
+		for email := range data {
+			if !owned[email] {
+				delete(data, email)
+			}
+		}
+	}
 	jsonObj(c, data, err)
 }
 
@@ -707,7 +785,17 @@ func (a *ClientController) getTrafficByEmail(c *gin.Context) {
 }
 
 func (a *ClientController) getSubLinks(c *gin.Context) {
-	links, err := a.inboundService.GetSubLinks(resolveHost(c), c.Param("subId"))
+	subID := c.Param("subId")
+	if user := resellerUser(c); user != nil {
+		records, err := a.clientService.GetRecordsBySubID(subID)
+		if err != nil || len(records) == 0 || slices.ContainsFunc(records, func(rec *model.ClientRecord) bool {
+			return rec.OwnerId != user.Id
+		}) {
+			denyPanelAccess(c)
+			return
+		}
+	}
+	links, err := a.inboundService.GetSubLinks(resolveHost(c), subID)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
 		return
@@ -730,6 +818,13 @@ func (a *ClientController) generateHappLink(c *gin.Context) {
 	if err != nil || clientID < 1 {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), service.ErrHappLinkUnavailable)
 		return
+	}
+	if user := resellerUser(c); user != nil {
+		record, err := a.clientService.GetByID(clientID)
+		if err != nil || record.OwnerId != user.Id {
+			denyPanelAccess(c)
+			return
+		}
 	}
 	result, err := a.happGenerator.Generate(c.Request.Context(), clientID, c.Request.Host)
 	if err != nil {
@@ -777,6 +872,9 @@ func (a *ClientController) bulkResetTraffic(c *gin.Context) {
 	var req bulkResetRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	if !checkClientEmails(c, req.Emails...) {
 		return
 	}
 	affected, err := a.clientService.BulkResetTraffic(&a.inboundService, req.Emails)

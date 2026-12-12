@@ -772,6 +772,9 @@
     },
     "clients": {
       "tabBasics": "Básico",
+      "quickPlans": "Planos rápidos",
+      "quickPlan": "{gb} GB / {days} dias",
+      "quickPlanUnlimited": "Ilimitado / {days} dias",
       "tabCredentials": "Credenciais",
       "tabLinks": "Links",
       "wireguardConfig": "Configuração do WireGuard",

@@ -216,25 +216,27 @@ export default function IndexPage() {
                       </span>
                     </div>
                   </header>
-                  <OverviewActionBar
-                    status={status}
-                    isMobile={isMobile}
-                    accessLogEnable={accessLogEnable}
-                    panelVersion={displayVersion}
-                    latestVersion={panelUpdateInfo.latestVersion}
-                    updateAvailable={panelUpdateInfo.updateAvailable}
-                    onStopXray={stopXray}
-                    onRestartXray={restartXray}
-                    onOpenLogs={() => setLogsOpen(true)}
-                    onOpenXrayLogs={() => setXrayLogsOpen(true)}
-                    onOpenAmneziaWGLogs={() => setAmneziawgLogsOpen(true)}
-                    onOpenConfig={openConfig}
-                    onOpenBackup={() => setBackupOpen(true)}
-                    onOpenSystemHistory={() => setSysHistoryOpen(true)}
-                    onOpenXrayMetrics={() => setXrayMetricsOpen(true)}
-                    onOpenPanelUpdate={() => setPanelUpdateOpen(true)}
-                    onOpenVersionSwitch={() => setVersionOpen(true)}
-                  />
+                  {isAdmin && (
+                    <OverviewActionBar
+                      status={status}
+                      isMobile={isMobile}
+                      accessLogEnable={accessLogEnable}
+                      panelVersion={displayVersion}
+                      latestVersion={panelUpdateInfo.latestVersion}
+                      updateAvailable={panelUpdateInfo.updateAvailable}
+                      onStopXray={stopXray}
+                      onRestartXray={restartXray}
+                      onOpenLogs={() => setLogsOpen(true)}
+                      onOpenXrayLogs={() => setXrayLogsOpen(true)}
+                      onOpenAmneziaWGLogs={() => setAmneziawgLogsOpen(true)}
+                      onOpenConfig={openConfig}
+                      onOpenBackup={() => setBackupOpen(true)}
+                      onOpenSystemHistory={() => setSysHistoryOpen(true)}
+                      onOpenXrayMetrics={() => setXrayMetricsOpen(true)}
+                      onOpenPanelUpdate={() => setPanelUpdateOpen(true)}
+                      onOpenVersionSwitch={() => setVersionOpen(true)}
+                    />
+                  )}
 
                   {health && (
                     <div className="ov-health" style={{ color: health.color }}>

@@ -172,6 +172,7 @@ export interface UseClientsOptions {
   // list whose result they never read, which on a large panel means a full
   // summary aggregate every 5 seconds for nothing.
   list?: boolean;
+  pollOnlines?: boolean;
 }
 
 export function useClients(options: UseClientsOptions = {}) {
@@ -248,6 +249,7 @@ export function useClients(options: UseClientsOptions = {}) {
     },
     enabled: withList,
     staleTime: Infinity,
+    refetchInterval: options.pollOnlines ? 5000 : false,
   });
 
   const clients = listQuery.data?.items ?? [];

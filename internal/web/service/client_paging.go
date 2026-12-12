@@ -57,15 +57,16 @@ type ClientPageParams struct {
 	Sort     string `form:"sort"`
 	Order    string `form:"order"`
 
-	ExpiryFrom int64  `form:"expiryFrom"`
-	ExpiryTo   int64  `form:"expiryTo"`
-	UsageFrom  int64  `form:"usageFrom"`
-	UsageTo    int64  `form:"usageTo"`
-	AutoRenew  string `form:"autoRenew"`
-	HasTgID    string `form:"hasTgId"`
-	HasComment string `form:"hasComment"`
-	Group      string `form:"group"`
-	OwnerID    int    `form:"ownerId"`
+	ExpiryFrom   int64  `form:"expiryFrom"`
+	ExpiryTo     int64  `form:"expiryTo"`
+	UsageFrom    int64  `form:"usageFrom"`
+	UsageTo      int64  `form:"usageTo"`
+	AutoRenew    string `form:"autoRenew"`
+	HasTgID      string `form:"hasTgId"`
+	HasComment   string `form:"hasComment"`
+	Group        string `form:"group"`
+	OwnerID      int    `form:"ownerId"`
+	GroupOwnerID int    `form:"-"`
 }
 
 // ClientPageResponse is the shape returned by ListPaged. `Total` is the
@@ -430,7 +431,7 @@ func (s *ClientService) ListPaged(inboundSvc *InboundService, settingSvc *Settin
 		}
 	}
 
-	groups, err := s.listGroupNames()
+	groups, err := s.listGroupNames(params.GroupOwnerID)
 	if err != nil {
 		return nil, err
 	}
@@ -628,17 +629,20 @@ func (q clientQuery) onlineEmails(onlines []string) ([]string, int, error) {
 // the stored groups plus any name a client still carries. ListGroups also sums
 // per-client traffic per group, which this page never reads and which costs a
 // full join over client_traffics on every poll.
-func (s *ClientService) listGroupNames() ([]string, error) {
+func (s *ClientService) listGroupNames(ownerID int) ([]string, error) {
 	db := database.GetDB()
 	var stored []string
-	if err := db.Model(&model.ClientGroup{}).Pluck("name", &stored).Error; err != nil {
-		return nil, err
+	if ownerID == 0 {
+		if err := db.Model(&model.ClientGroup{}).Pluck("name", &stored).Error; err != nil {
+			return nil, err
+		}
 	}
 	var used []string
-	if err := db.Model(&model.ClientRecord{}).
-		Where("group_name <> ''").
-		Distinct().
-		Pluck("group_name", &used).Error; err != nil {
+	query := db.Model(&model.ClientRecord{}).Where("group_name <> ''")
+	if ownerID > 0 {
+		query = query.Where("owner_id = ?", ownerID)
+	}
+	if err := query.Distinct().Pluck("group_name", &used).Error; err != nil {
 		return nil, err
 	}
 	seen := make(map[string]struct{}, len(stored)+len(used))

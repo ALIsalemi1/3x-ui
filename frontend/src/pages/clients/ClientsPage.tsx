@@ -59,6 +59,7 @@ import { formatInboundLabel } from '@/lib/inbounds/label';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useClients } from '@/hooks/useClients';
+import { usePanelAdmin } from '@/api/queries/usePanelAdmin';
 import { useNodesQuery } from '@/api/queries/useNodesQuery';
 import { useHostsQuery } from '@/api/queries/useHostsQuery';
 import { useDatepicker } from '@/hooks/useDatepicker';
@@ -334,6 +335,7 @@ export default function ClientsPage() {
     setMessageInstance(messageApi);
   }, [messageApi]);
 
+  const isAdmin = usePanelAdmin();
   const {
     clients,
     total,
@@ -378,7 +380,7 @@ export default function ClientsPage() {
     applyClientStatsEvent,
     refresh,
     hydrate,
-  } = useClients();
+  } = useClients({ pollOnlines: !isAdmin });
 
   useWebSocket({
     traffic: applyTrafficEvent,
@@ -1543,7 +1545,7 @@ export default function ClientsPage() {
                                         danger: true,
                                         onClick: onDeleteOrphans,
                                       },
-                                    ],
+                                    ].filter((item) => isAdmin || item.key === 'bulk'),
                             }}
                           >
                             <Button icon={<MoreOutlined />} aria-label={t('more')}>

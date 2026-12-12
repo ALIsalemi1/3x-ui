@@ -772,6 +772,9 @@
     },
     "clients": {
       "tabBasics": "أساسي",
+      "quickPlans": "خطط جاهزة",
+      "quickPlan": "{gb} جيجابايت / {days} يومًا",
+      "quickPlanUnlimited": "غير محدود / {days} يومًا",
       "tabCredentials": "بيانات الاعتماد",
       "tabLinks": "الروابط",
       "wireguardConfig": "إعدادات WireGuard",

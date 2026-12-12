@@ -84,6 +84,7 @@ export default function InboundsPage() {
   const { t } = useTranslation();
   const { isDark, isUltra, antdThemeConfig } = useTheme();
   const { isMobile } = useMediaQuery();
+  const isReadonly = !usePanelAdmin();
 
   const {
     fetched,
@@ -104,7 +105,7 @@ export default function InboundsPage() {
     hydrateInbound,
     applyTrafficEvent,
     applyClientStatsEvent,
-  } = useInbounds();
+  } = useInbounds(isReadonly);
 
   const [modal, modalContextHolder] = Modal.useModal();
   const [messageApi, messageContextHolder] = message.useMessage();
@@ -192,7 +193,6 @@ export default function InboundsPage() {
   const [promptType, setPromptType] = useState<'textarea' | 'input'>('textarea');
   const [promptInitial, setPromptInitial] = useState('');
 
-  const isReadonly = !usePanelAdmin();
   const [promptJson, setPromptJson] = useState(false);
   const [promptLoading, setPromptLoading] = useState(false);
   const [promptHandler, setPromptHandler] = useState<

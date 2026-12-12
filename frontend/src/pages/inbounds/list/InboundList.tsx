@@ -178,6 +178,7 @@ export default function InboundList({
     subEnable,
     expireDiff,
     trafficDiff,
+    readonly,
     onRowAction,
     onSwitchEnable,
   });
@@ -260,7 +261,7 @@ export default function InboundList({
             style={{ maxWidth: isMobile ? 110 : 200 }}
             aria-label={t('search')}
           />
-          {selectedRowKeys.length > 0 && (
+          {!readonly && selectedRowKeys.length > 0 && (
             <>
               <Tag
                 color="blue"
@@ -334,31 +335,34 @@ export default function InboundList({
                         <Switch
                           checked={record.enable}
                           size="small"
+                          disabled={readonly}
                           onChange={(next) => onSwitchEnable(record, next)}
                         />
-                        <Dropdown
-                          trigger={['click']}
-                          placement="bottomRight"
-                          menu={{
-                            items: buildRowActionsMenu({
-                              record,
-                              subEnable,
-                              t,
-                              isMobile: true,
-                              hasClients: (clientCount[record.id]?.clients || 0) > 0,
-                            }),
-                            onClick: ({ key }) =>
-                              onRowAction({ key: key as RowAction, dbInbound: record }),
-                          }}
-                        >
-                          <Button
-                            type="text"
-                            size="small"
-                            className="row-action-trigger"
-                            icon={<MoreOutlined />}
-                            aria-label={t('more')}
-                          />
-                        </Dropdown>
+                        {!readonly && (
+                          <Dropdown
+                            trigger={['click']}
+                            placement="bottomRight"
+                            menu={{
+                              items: buildRowActionsMenu({
+                                record,
+                                subEnable,
+                                t,
+                                isMobile: true,
+                                hasClients: (clientCount[record.id]?.clients || 0) > 0,
+                              }),
+                              onClick: ({ key }) =>
+                                onRowAction({ key: key as RowAction, dbInbound: record }),
+                            }}
+                          >
+                            <Button
+                              type="text"
+                              size="small"
+                              className="row-action-trigger"
+                              icon={<MoreOutlined />}
+                              aria-label={t('more')}
+                            />
+                          </Dropdown>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -371,10 +375,14 @@ export default function InboundList({
             columns={columns}
             dataSource={visibleInbounds}
             rowKey={(r) => r.id}
-            rowSelection={{
-              selectedRowKeys,
-              onChange: (keys: Key[]) => setSelectedRowKeys(keys as number[]),
-            }}
+            rowSelection={
+              readonly
+                ? undefined
+                : {
+                    selectedRowKeys,
+                    onChange: (keys: Key[]) => setSelectedRowKeys(keys as number[]),
+                  }
+            }
             pagination={paginationFor(visibleInbounds)}
             scroll={{ x: tableScrollX }}
             style={{ marginTop: 10 }}

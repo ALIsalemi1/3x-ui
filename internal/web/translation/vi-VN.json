@@ -772,6 +772,9 @@
     },
     "clients": {
       "tabBasics": "Cơ bản",
+      "quickPlans": "Gói có sẵn",
+      "quickPlan": "{gb} GB / {days} ngày",
+      "quickPlanUnlimited": "Không giới hạn / {days} ngày",
       "tabCredentials": "Thông tin xác thực",
       "tabLinks": "Liên kết",
       "wireguardConfig": "Cấu hình WireGuard",

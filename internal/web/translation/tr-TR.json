@@ -772,6 +772,9 @@
     },
     "clients": {
       "tabBasics": "Temel",
+      "quickPlans": "Hızlı paketler",
+      "quickPlan": "{gb} GB / {days} gün",
+      "quickPlanUnlimited": "Sınırsız / {days} gün",
       "tabCredentials": "Kimlik Bilgileri",
       "tabLinks": "Bağlantılar",
       "wireguardConfig": "WireGuard yapılandırması",

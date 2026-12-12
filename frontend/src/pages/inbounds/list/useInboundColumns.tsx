@@ -38,6 +38,7 @@ interface UseInboundColumnsParams {
   subEnable: boolean;
   expireDiff: number;
   trafficDiff: number;
+  readonly?: boolean;
   onRowAction: (action: { key: RowAction; dbInbound: DBInboundRecord }) => void;
   onSwitchEnable: (dbInbound: DBInboundRecord, next: boolean) => void;
 }
@@ -53,6 +54,7 @@ export function useInboundColumns({
   subEnable,
   expireDiff,
   trafficDiff,
+  readonly = false,
   onRowAction,
   onSwitchEnable,
 }: UseInboundColumnsParams): TableColumnType<DBInboundRecord>[] {
@@ -130,7 +132,11 @@ export function useInboundColumns({
         align: 'center',
         width: 80,
         render: (_, record) => (
-          <Switch checked={record.enable} onChange={(next) => onSwitchEnable(record, next)} />
+          <Switch
+            checked={record.enable}
+            disabled={readonly}
+            onChange={(next) => onSwitchEnable(record, next)}
+          />
         ),
       },
     ];
@@ -464,7 +470,7 @@ export function useInboundColumns({
       },
     );
 
-    return cols;
+    return readonly ? cols.filter((column) => column.key !== 'action') : cols;
   }, [
     t,
     hasAnyRemark,
@@ -477,6 +483,7 @@ export function useInboundColumns({
     subEnable,
     expireDiff,
     trafficDiff,
+    readonly,
     datepicker,
     onRowAction,
     onSwitchEnable,

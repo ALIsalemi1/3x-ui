@@ -68,7 +68,7 @@ var catalog = map[string]map[string]string{
 		"menuSupport":          "📞 پشتیبانی",
 		"menuTutorial":         "📱 آموزش اتصال",
 		"btnBack":              "↩️ بازگشت",
-		"renewalPreview":       "پیش‌نمایش تمدید بر اساس وضعیت فعلی\n\nحجم کل پس از تمدید: %s\nحجم باقی‌مانده: %s\nانقضا: %s\nمبلغ پیش از تخفیف: %d تومان",
+		"renewalPreview":       "پیش\u200cنمایش تمدید بر اساس وضعیت فعلی\n\nحجم کل پس از تمدید: %s\nحجم باقی\u200cمانده: %s\nانقضا: %s\nمبلغ پیش از تخفیف: %d تومان",
 		"renewalNoExpiry":      "بدون انقضا",
 		"renewalAfterFirstUse": "%d روز پس از اولین اتصال",
 		"renewalContinue":      "ادامه و دریافت فاکتور",

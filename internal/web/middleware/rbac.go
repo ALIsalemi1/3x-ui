@@ -9,19 +9,33 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-var resellerAllowedPrefixes = []string{
-	"panel/api/user/info",
-	"panel/api/user/overview",
-	"panel/api/setting/all",
-	"panel/api/setting/defaultSettings",
-	"panel/api/server/status",
-	"panel/api/server/getPanelUpdateInfo",
-	"panel/api/inbounds/list",
-	"panel/api/inbounds/options",
-	"panel/api/inbounds/allLinks",
-	"panel/api/inbounds/get/",
-	"panel/api/clients/",
-	"panel/api/bot/",
+// Routes which operate on an individual client also verify its ownership in
+// the handler. Keep global export, import, reset and deletion owner-only.
+var resellerAllowedRoutes = map[string]bool{
+	"GET user/info": true, "GET user/overview": true,
+	"POST setting/all": true, "POST setting/defaultSettings": true,
+	"GET server/status": true, "GET server/getPanelUpdateInfo": true,
+	"GET inbounds/list/slim": true, "GET inbounds/options": true,
+	"GET hosts/list": true, "GET nodes/list": true,
+	"GET clients/list": true, "GET clients/list/paged": true,
+	"GET clients/get/:email": true, "GET clients/get/tgId/:tgId": true,
+	"GET clients/traffic/:email": true, "GET clients/subLinks/:subId": true,
+	"GET clients/links/:email": true, "POST clients/happLink/:id": true,
+	"POST clients/add": true, "POST clients/renewalPreview": true,
+	"POST clients/update/:email": true, "POST clients/del/:email": true,
+	"POST clients/:email/attach": true, "POST clients/:email/detach": true,
+	"POST clients/:email/externalLinks": true,
+	"POST clients/bulkAdjust":           true, "POST clients/bulkEnable": true,
+	"POST clients/bulkDisable": true, "POST clients/bulkDel": true,
+	"POST clients/bulkCreate": true, "POST clients/bulkAttach": true,
+	"POST clients/bulkDetach": true, "POST clients/bulkResetTraffic": true,
+	"POST clients/resetTraffic/:email": true, "POST clients/updateTraffic/:email": true,
+	"POST clients/ips/:email": true, "POST clients/clearIps/:email": true,
+	"POST clients/hwids/:email": true, "DELETE clients/hwids/:email": true,
+	"DELETE clients/hwids/:email/:id": true,
+	"POST clients/onlines":            true, "POST clients/onlinesByGuid": true,
+	"POST clients/activeInbounds": true, "POST clients/lastOnline": true,
+	"POST clients/groups/bulkAdd": true, "POST clients/groups/bulkRemove": true,
 }
 
 func RBACMiddleware() gin.HandlerFunc {
@@ -36,25 +50,11 @@ func RBACMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		path := c.Request.URL.Path
-		basePath := c.GetString("base_path")
-		if basePath != "" && basePath != "/" {
-			path = strings.TrimPrefix(path, basePath)
-		}
-		path = strings.TrimPrefix(path, "/")
-
-		// Client/inbound pages need share hosts and credential-free node metadata.
-		// Permit only these exact reads; management endpoints remain admin-only.
-		if c.Request.Method == http.MethodGet && (path == "panel/api/hosts/list" || path == "panel/api/nodes/list") {
+		basePath := strings.TrimRight(c.GetString("base_path"), "/")
+		path, matched := strings.CutPrefix(c.FullPath(), basePath+"/panel/api/")
+		if matched && (resellerAllowedRoutes[c.Request.Method+" "+path] || strings.HasPrefix(path, "bot/")) {
 			c.Next()
 			return
-		}
-
-		for _, prefix := range resellerAllowedPrefixes {
-			if strings.HasPrefix(path, prefix) {
-				c.Next()
-				return
-			}
 		}
 
 		c.AbortWithStatus(http.StatusForbidden)

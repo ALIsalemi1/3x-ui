@@ -123,7 +123,7 @@ func (a *InboundController) getInboundsSlim(c *gin.Context) {
 	var inbounds []*model.Inbound
 	var err error
 	if user.Role == "reseller" {
-		if user.AllowedInboundsMode == "select" && len(user.AllowedInboundIds) > 0 {
+		if user.AllowedInboundsMode == "select" {
 			inbounds, err = a.inboundService.GetInboundsSlimByIds(user.AllowedInboundIds)
 		} else {
 			inbounds, err = a.inboundService.GetInboundsSlim(0)
@@ -134,6 +134,16 @@ func (a *InboundController) getInboundsSlim(c *gin.Context) {
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
 		return
+	}
+	if user.Role == "reseller" {
+		owned, err := ownedEmailSet(user.Id)
+		if err != nil {
+			jsonObj(c, nil, err)
+			return
+		}
+		for _, inbound := range inbounds {
+			redactResellerInbound(inbound, owned)
+		}
 	}
 	jsonObj(c, inbounds, nil)
 }
@@ -180,6 +190,16 @@ func (a *InboundController) getInboundOptions(c *gin.Context) {
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
 		return
+	}
+	if user.Role == "reseller" {
+		for i := range options {
+			if options[i].AwgServer != nil {
+				options[i].AwgServer.PrivateKey = ""
+			}
+			if options[i].TuicServer != nil {
+				options[i].TuicServer.PrivateKey = ""
+			}
+		}
 	}
 	jsonObj(c, options, nil)
 }

@@ -12,6 +12,28 @@ import (
 	xuilogger "github.com/mhsanaei/3x-ui/v3/internal/logger"
 )
 
+func TestInvalidateOnlyClientReceivesSignalsWithoutGlobalData(t *testing.T) {
+	h := NewHub()
+	owner := NewClient("owner")
+	reseller := NewClient("reseller")
+	reseller.InvalidateOnly = true
+	h.clients[owner] = struct{}{}
+	h.clients[reseller] = struct{}{}
+
+	h.fanout(broadcastFrame{messageType: MessageTypeClientStats, data: []byte("stats")})
+	h.fanout(broadcastFrame{messageType: MessageTypeInvalidate, data: []byte("refresh")})
+
+	if got := len(reseller.Send); got != 1 {
+		t.Fatalf("reseller received %d messages, want one invalidation", got)
+	}
+	if got := string(<-reseller.Send); got != "refresh" {
+		t.Fatalf("reseller received %q, want refresh", got)
+	}
+	if got := len(owner.Send); got != 2 {
+		t.Fatalf("owner received %d messages, want both updates", got)
+	}
+}
+
 func TestMain(m *testing.M) {
 	_ = os.Setenv("XUI_LOG_FOLDER", os.TempDir())
 	xuilogger.InitLogger(logging.ERROR)

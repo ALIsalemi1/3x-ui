@@ -21,6 +21,15 @@ func TestResellerPageMetadataAccess(t *testing.T) {
 			{"GET", "panel/api/nodes/list", http.StatusNoContent},
 			{"GET", "panel/api/clients/list/paged", http.StatusNoContent},
 			{"GET", "panel/api/inbounds/options", http.StatusNoContent},
+			{"GET", "panel/api/inbounds/list/slim", http.StatusNoContent},
+			{"GET", "panel/api/inbounds/list", http.StatusForbidden},
+			{"GET", "panel/api/inbounds/allLinks", http.StatusForbidden},
+			{"GET", "panel/api/clients/export", http.StatusForbidden},
+			{"POST", "panel/api/clients/import", http.StatusForbidden},
+			{"POST", "panel/api/clients/resetAllTraffics", http.StatusForbidden},
+			{"POST", "panel/api/clients/bulkCreate", http.StatusNoContent},
+			{"POST", "panel/api/clients/groups/bulkAdd", http.StatusNoContent},
+			{"POST", "panel/api/clients/groups/delete", http.StatusForbidden},
 			{"POST", "panel/api/hosts/list", http.StatusForbidden},
 			{"GET", "panel/api/hosts/list/extra", http.StatusForbidden},
 			{"GET", "panel/api/nodes/get/1", http.StatusForbidden},
@@ -35,7 +44,7 @@ func TestResellerPageMetadataAccess(t *testing.T) {
 					session.SetAPIAuthUser(c, &model.User{Id: 2, Role: "reseller"})
 					c.Next()
 				}, RBACMiddleware())
-				r.NoRoute(func(c *gin.Context) { c.Status(http.StatusNoContent) })
+				r.Handle(tc.method, base+tc.path, func(c *gin.Context) { c.Status(http.StatusNoContent) })
 				w := httptest.NewRecorder()
 				r.ServeHTTP(w, httptest.NewRequest(tc.method, base+tc.path, nil))
 				if w.Code != tc.status {

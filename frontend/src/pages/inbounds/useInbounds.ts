@@ -147,36 +147,42 @@ async function fetchDefaultSettings(): Promise<DefaultsPayload> {
   return validated.obj ?? {};
 }
 
-export function useInbounds() {
+export function useInbounds(poll = false) {
   const queryClient = useQueryClient();
+  const refetchInterval = poll ? 10000 : false;
 
   const slimQuery = useQuery({
     queryKey: keys.inbounds.slim(),
     queryFn: fetchSlimInbounds,
+    refetchInterval,
     staleTime: Infinity,
   });
 
   const onlinesQuery = useQuery({
     queryKey: keys.clients.onlines(),
     queryFn: fetchOnlineClients,
+    refetchInterval,
     staleTime: Infinity,
   });
 
   const onlinesByGuidQuery = useQuery({
     queryKey: keys.clients.onlinesByGuid(),
     queryFn: fetchOnlineClientsByGuid,
+    refetchInterval,
     staleTime: Infinity,
   });
 
   const activeInboundsQuery = useQuery({
     queryKey: keys.clients.activeInbounds(),
     queryFn: fetchActiveInboundsByNode,
+    refetchInterval,
     staleTime: Infinity,
   });
 
   const lastOnlineQuery = useQuery({
     queryKey: keys.clients.lastOnline(),
     queryFn: fetchLastOnlineMap,
+    refetchInterval,
     staleTime: Infinity,
   });
 
