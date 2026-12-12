@@ -58,7 +58,7 @@ const CLIENT_PLAN_PRESETS = [
   { gb: 10, days: 30 },
   { gb: 20, days: 30 },
   { gb: 30, days: 30 },
-  { gb: 40, days: 3 },
+  { gb: 40, days: 30 },
   { gb: 50, days: 30 },
 ] as const;
 
