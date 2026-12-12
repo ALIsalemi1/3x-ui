@@ -4,9 +4,11 @@ import (
 	"errors"
 	"math"
 	"slices"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 )
 
 // Renewal adds the chosen package to the existing client. Never silently
@@ -89,22 +91,53 @@ func (s *BotService) RenewalPlans(ownerId, subscriptionId int, buyerId int64) ([
 	return result, nil
 }
 
-func (s *BotService) CreateRenewalPlanOrder(ownerId, subscriptionId, planId int, buyerId int64, username string) (*model.BotOrder, error) {
+func (s *BotService) availableRenewalPlan(ownerId, subscriptionId, planId int, buyerId int64) (model.BotPlan, error) {
 	plans, err := s.RenewalPlans(ownerId, subscriptionId, buyerId)
+	if err != nil {
+		return model.BotPlan{}, err
+	}
+	for _, plan := range plans {
+		if plan.Id == planId {
+			return plan, nil
+		}
+	}
+	return model.BotPlan{}, errors.New("renewal plan unavailable")
+}
+
+func (s *BotService) PreviewRenewal(ownerId, subscriptionId, planId int, buyerId int64) (total, remaining, expiry, price int64, err error) {
+	plan, err := s.availableRenewalPlan(ownerId, subscriptionId, planId, buyerId)
+	if err != nil {
+		return 0, 0, 0, 0, err
+	}
+	sub, err := s.GetSubscription(ownerId, subscriptionId)
+	if err != nil {
+		return 0, 0, 0, 0, err
+	}
+	record, err := (&service.ClientService{}).GetRecordByEmail(nil, sub.ClientEmail)
+	if err != nil {
+		return 0, 0, 0, 0, err
+	}
+	if record.OwnerId != ownerId {
+		return 0, 0, 0, 0, errors.New("subscription owner has changed")
+	}
+	stats, err := s.GetSubscriptionStats(sub.ClientEmail)
+	if err != nil {
+		return 0, 0, 0, 0, err
+	}
+	total, expiry, err = renewalAllowance(record.TotalGB, record.ExpiryTime, plan, time.Now().UnixMilli())
+	return total, max(0, total-stats.Up-stats.Down), expiry, plan.PriceToman, err
+}
+
+func (s *BotService) CreateRenewalPlanOrder(ownerId, subscriptionId, planId int, buyerId int64, username string) (*model.BotOrder, error) {
+	plan, err := s.availableRenewalPlan(ownerId, subscriptionId, planId, buyerId)
 	if err != nil {
 		return nil, err
 	}
-	for _, plan := range plans {
-		if plan.Id != planId {
-			continue
-		}
-		order := s.newOrder(ownerId, model.BotOrderKindRenewal, plan.Id, subscriptionId, buyerId, username, 0, plan.PriceToman)
-		if err := database.GetDB().Create(order).Error; err != nil {
-			return nil, err
-		}
-		return order, nil
+	order := s.newOrder(ownerId, model.BotOrderKindRenewal, plan.Id, subscriptionId, buyerId, username, 0, plan.PriceToman)
+	if err := database.GetDB().Create(order).Error; err != nil {
+		return nil, err
 	}
-	return nil, errors.New("renewal plan unavailable")
+	return order, nil
 }
 
 func allowedRenewalInbounds(ownerId int, ids []int) bool {

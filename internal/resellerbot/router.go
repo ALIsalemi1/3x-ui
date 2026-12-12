@@ -133,6 +133,10 @@ func (inst *botInstance) handleCallback(_ *th.Context, query telego.CallbackQuer
 		}
 	case "renewplan":
 		if len(parts) == 3 {
+			inst.showRenewalPreview(chatID, buyerID, parts[1], parts[2], lang)
+		}
+	case "renewconfirm":
+		if len(parts) == 3 {
 			inst.handleRenewPlan(chatID, buyerID, buyerUsername, parts[1], parts[2], lang)
 		}
 	case "lang":

@@ -8,6 +8,7 @@ import (
 	"unicode"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/jalali"
 
 	"github.com/mymmrac/telego"
@@ -400,6 +401,37 @@ func (inst *botInstance) handleProofMessage(message telego.Message, orderIDStr, 
 	inst.states.clear(message.Chat.ID)
 	inst.send(message.Chat.ID, t(lang, "proofReceived"))
 	inst.notifyOwnerPendingReview(orderID)
+}
+
+func (inst *botInstance) showRenewalPreview(chatID, buyerID int64, subIDStr, planIDStr, lang string) {
+	subID, subErr := strconv.Atoi(subIDStr)
+	planID, planErr := strconv.Atoi(planIDStr)
+	if subErr != nil || planErr != nil {
+		return
+	}
+	total, remaining, expiry, price, err := botSvc.PreviewRenewal(inst.ownerId, subID, planID, buyerID)
+	if err != nil {
+		inst.send(chatID, t(lang, "error"))
+		return
+	}
+	totalLabel, remainingLabel := t(lang, "unlimited"), t(lang, "unlimited")
+	if total > 0 {
+		totalLabel, remainingLabel = common.FormatTraffic(total), common.FormatTraffic(remaining)
+	}
+	expiryLabel := t(lang, "renewalNoExpiry")
+	if expiry > 0 {
+		expiryLabel = jalaliDateTime(expiry)
+		if lang == "en" {
+			expiryLabel = time.UnixMilli(expiry).Format(time.RFC1123)
+		}
+	} else if expiry < 0 {
+		expiryLabel = t(lang, "renewalAfterFirstUse", -expiry/int64(24*time.Hour/time.Millisecond))
+	}
+	keyboard := tu.InlineKeyboard(
+		tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "renewalContinue")).WithCallbackData("renewconfirm:"+subIDStr+":"+planIDStr)),
+		tu.InlineKeyboardRow(tu.InlineKeyboardButton(t(lang, "btnBack")).WithCallbackData("sub:renew:"+subIDStr)),
+	)
+	inst.send(chatID, t(lang, "renewalPreview", totalLabel, remainingLabel, expiryLabel, price), keyboard)
 }
 
 func (inst *botInstance) handleRenewPlan(chatID, buyerID int64, username, subIDStr, planIDStr, lang string) {
