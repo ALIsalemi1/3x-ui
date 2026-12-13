@@ -10,6 +10,9 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/crypto"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+
+	"gorm.io/gorm"
+	gormlogger "gorm.io/gorm/logger"
 )
 
 // ResellerInfo is the admin-facing projection of a reseller account.
@@ -83,21 +86,17 @@ func (s *ResellerService) CreateReseller(username, password string, usageLimit i
 	if err != nil {
 		return nil, err
 	}
-	encrypted, err := database.EncryptResellerPassword(hashed, password)
-	if err != nil {
-		return nil, err
-	}
 	user := &model.User{
-		Username:               username,
-		Password:               hashed,
-		ResellerPasswordCipher: encrypted,
-		Role:                   "reseller",
-		UsageLimit:             usageLimit,
-		AllowedInboundsMode:    allowedInboundsMode,
-		AllowedInboundIds:      allowedInboundIds,
-		Multiplier:             multiplier,
+		Username:            username,
+		Password:            hashed,
+		ResellerPassword:    password,
+		Role:                "reseller",
+		UsageLimit:          usageLimit,
+		AllowedInboundsMode: allowedInboundsMode,
+		AllowedInboundIds:   allowedInboundIds,
+		Multiplier:          multiplier,
 	}
-	if err := db.Create(user).Error; err != nil {
+	if err := db.Session(&gorm.Session{Logger: db.Logger.LogMode(gormlogger.Silent)}).Create(user).Error; err != nil {
 		return nil, err
 	}
 	return user, nil
@@ -131,13 +130,10 @@ func (s *ResellerService) UpdateReseller(id int, username, password string, usag
 		if err != nil {
 			return err
 		}
-		encrypted, err := database.EncryptResellerPassword(hashed, password)
-		if err != nil {
-			return err
-		}
 		updates["password"] = hashed
-		updates["reseller_password"] = ""
-		updates["reseller_password_cipher"] = encrypted
+		updates["reseller_password"] = password
+		updates["reseller_password_cipher"] = ""
+		db = db.Session(&gorm.Session{Logger: db.Logger.LogMode(gormlogger.Silent)})
 	}
 	if err := db.Model(user).Updates(updates).Error; err != nil {
 		return err
@@ -257,8 +253,8 @@ func (s *ResellerService) clearQuotaLoginLock(id int) {
 	}
 }
 
-// GetResellerPassword decrypts the owner-visible copy. A hash-only account
-// has no copy until its password is set or its next successful local login.
+// GetResellerPassword returns the copy visible to the owner.
+// A hash-only account can backfill it on a successful local login.
 func (s *ResellerService) GetResellerPassword(id int) (string, error) {
 	user := &model.User{}
 	if err := database.GetDB().First(user, id).Error; err != nil {
@@ -267,13 +263,10 @@ func (s *ResellerService) GetResellerPassword(id int) (string, error) {
 	if user.Role != "reseller" {
 		return "", errors.New("user is not a reseller")
 	}
-	if user.ResellerPassword != "" {
-		return "", errors.New("reseller password migration has not completed")
+	if user.ResellerPassword == "" && user.ResellerPasswordCipher != "" {
+		return "", errors.New("this older password could not be recovered; ask the reseller to sign in or set a new password")
 	}
-	if user.ResellerPasswordCipher == "" {
-		return "", nil
-	}
-	return database.DecryptResellerPassword(user.Password, user.ResellerPasswordCipher)
+	return user.ResellerPassword, nil
 }
 
 func (s *ResellerService) GetResellerById(id int) (*model.User, error) {

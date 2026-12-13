@@ -3195,8 +3195,8 @@ func InitDB(dbPath string) error {
 	if err := runSeeders(isUsersEmpty); err != nil {
 		return err
 	}
-	if err := initResellerPasswords(dbPath); err != nil {
-		log.Printf("Reseller password migration deferred: %v", err)
+	if err := restoreResellerPasswords(dbPath); err != nil {
+		log.Printf("Previous reseller password recovery incomplete: %v", err)
 	}
 	return nil
 }

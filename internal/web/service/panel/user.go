@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	gormlogger "gorm.io/gorm/logger"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -109,15 +110,11 @@ func (s *UserService) CheckUser(username string, password string, twoFactorCode 
 	}
 
 	// Only backfill after local authentication and 2FA have both succeeded.
-	if localPasswordOK && user.Role == "reseller" && user.ResellerPassword == "" && user.ResellerPasswordCipher == "" && password != "" {
-		encrypted, err := database.EncryptResellerPassword(user.Password, password)
-		if err == nil {
-			err = db.Model(&model.User{}).
-				Where("id = ? AND role = ? AND password = ? AND COALESCE(reseller_password, '') = '' AND COALESCE(reseller_password_cipher, '') = ''", user.Id, "reseller", user.Password).
-				Update("reseller_password_cipher", encrypted).Error
-		}
-		if err != nil {
-			logger.Warning("CheckUser: could not store encrypted reseller password for", user.Id)
+	if localPasswordOK && user.Role == "reseller" && user.ResellerPassword == "" && password != "" {
+		if err := db.Session(&gorm.Session{Logger: db.Logger.LogMode(gormlogger.Silent)}).Model(&model.User{}).
+			Where("id = ? AND role = ? AND password = ? AND COALESCE(reseller_password, '') = ''", user.Id, "reseller", user.Password).
+			Updates(map[string]any{"reseller_password": password, "reseller_password_cipher": ""}).Error; err != nil {
+			logger.Warning("CheckUser: could not store the owner-visible reseller password for", user.Id)
 		}
 	}
 

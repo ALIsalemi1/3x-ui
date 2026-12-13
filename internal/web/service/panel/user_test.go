@@ -45,7 +45,7 @@ func TestCheckUser_RejectsDisabledReseller(t *testing.T) {
 }
 
 // TestCheckUser_BackfillsResellerPasswordOnFirstLogin: a reseller created before
-// the panel stored an owner-visible copy gets it encrypted on the first
+// the panel stored an owner-visible copy gets it saved on the first
 // successful local-password login.
 func TestCheckUser_BackfillsResellerPasswordOnFirstLogin(t *testing.T) {
 	setupBotTestDB(t)
@@ -69,15 +69,15 @@ func TestCheckUser_BackfillsResellerPasswordOnFirstLogin(t *testing.T) {
 	if err := db.First(&reloaded, reseller.Id).Error; err != nil {
 		t.Fatalf("reload: %v", err)
 	}
-	if reloaded.ResellerPassword != "" || reloaded.ResellerPasswordCipher == "" {
-		t.Fatal("the first login must backfill ciphertext only")
+	if reloaded.ResellerPassword != "secret123" || reloaded.ResellerPasswordCipher != "" {
+		t.Fatal("the first login must backfill the owner-visible copy")
 	}
 	if got, err := (&ResellerService{}).GetResellerPassword(reseller.Id); err != nil || got != "secret123" {
-		t.Fatal("the backfilled password could not be decrypted")
+		t.Fatal("the backfilled password was not available to the owner")
 	}
 }
 
-// TestCheckUser_DoesNotOverwriteStoredResellerPassword: once the ciphertext is
+// TestCheckUser_DoesNotOverwriteStoredResellerPassword: once the copy is
 // stored, a later login must not touch it.
 func TestCheckUser_DoesNotOverwriteStoredResellerPassword(t *testing.T) {
 	setupBotTestDB(t)
@@ -88,11 +88,7 @@ func TestCheckUser_DoesNotOverwriteStoredResellerPassword(t *testing.T) {
 	if err != nil {
 		t.Fatalf("hash password: %v", err)
 	}
-	sealed, err := database.EncryptResellerPassword(hashed, "secret123")
-	if err != nil {
-		t.Fatal(err)
-	}
-	reseller := &model.User{Username: "keep-reseller", Password: hashed, Role: "reseller", ResellerPasswordCipher: sealed}
+	reseller := &model.User{Username: "keep-reseller", Password: hashed, Role: "reseller", ResellerPassword: "already-stored"}
 	if err := db.Create(reseller).Error; err != nil {
 		t.Fatalf("create reseller: %v", err)
 	}
@@ -105,7 +101,7 @@ func TestCheckUser_DoesNotOverwriteStoredResellerPassword(t *testing.T) {
 	if err := db.First(&reloaded, reseller.Id).Error; err != nil {
 		t.Fatalf("reload: %v", err)
 	}
-	if reloaded.ResellerPassword != "" || reloaded.ResellerPasswordCipher != sealed {
-		t.Fatal("successful login changed the encrypted copy")
+	if reloaded.ResellerPassword != "already-stored" || reloaded.ResellerPasswordCipher != "" {
+		t.Fatal("successful login changed the owner-visible copy")
 	}
 }

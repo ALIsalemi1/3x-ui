@@ -51,8 +51,8 @@ type User struct {
 	AllowedInboundsMode    string  `json:"allowedInboundsMode" gorm:"column:allowed_inbounds_mode;default:all" validate:"omitempty,oneof=all select"`
 	AllowedInboundIds      []int   `json:"allowedInboundIds" gorm:"serializer:json;column:allowed_inbound_ids"`
 	Multiplier             float64 `json:"multiplier" gorm:"column:multiplier;default:1"`
-	ResellerPassword       string  `json:"-" gorm:"column:reseller_password;default:''"` // Legacy plaintext, cleared on migration.
-	ResellerPasswordCipher string  `json:"-" gorm:"column:reseller_password_cipher;default:''"`
+	ResellerPassword       string  `json:"-" gorm:"column:reseller_password;default:''"`
+	ResellerPasswordCipher string  `json:"-" gorm:"column:reseller_password_cipher;default:''"` // Retained for backups from v13.3.37.
 }
 
 // Inbound represents an Xray inbound configuration with traffic statistics and settings.
