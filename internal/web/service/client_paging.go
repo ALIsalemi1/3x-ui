@@ -66,13 +66,13 @@ type ClientPageParams struct {
 	HasComment   string `form:"hasComment"`
 	Group        string `form:"group"`
 	OwnerID      int    `form:"ownerId"`
-	GroupOwnerID int    `form:"-"`
+	ScopeOwnerID int    `form:"-"` // Set by the controller from the authenticated reseller.
 }
 
 // ClientPageResponse is the shape returned by ListPaged. `Total` is the
-// row count in the DB; `Filtered` is the count after Search/Filter/Protocol
+// row count visible to the caller; `Filtered` is the count after Search/Filter/Protocol
 // were applied, before pagination. The page contains at most PageSize items.
-// Summary is computed across the full DB row set so dashboard counters
+// Summary is computed across all visible clients so dashboard counters
 // on the clients page stay stable as the user paginates/filters.
 type ClientPageResponse struct {
 	Items    []ClientSlim   `json:"items"`
@@ -168,6 +168,7 @@ func clientSearchCond(variants []string) (string, []any) {
 // 5 seconds, which is what made the table feel stuck on large panels.
 type clientQuery struct {
 	db               *gorm.DB
+	scopeOwnerID     int
 	joins            []clientQueryJoin
 	usedExpr         string
 	nowMs            int64
@@ -209,8 +210,16 @@ func newClientQuery(db *gorm.DB, nowMs, expireDiffMs, trafficDiffBytes int64) cl
 	return q
 }
 
-func (q clientQuery) from() *gorm.DB {
+func (q clientQuery) clients() *gorm.DB {
 	tx := q.db.Table("clients AS c")
+	if q.scopeOwnerID > 0 {
+		tx = tx.Where("c.owner_id = ?", q.scopeOwnerID)
+	}
+	return tx
+}
+
+func (q clientQuery) from() *gorm.DB {
+	tx := q.clients()
 	for _, j := range q.joins {
 		tx = tx.Joins(j.sql, j.args...)
 	}
@@ -404,9 +413,10 @@ func (s *ClientService) ListPaged(inboundSvc *InboundService, settingSvc *Settin
 
 	onlines := inboundSvc.GetOnlineClients()
 	q := newClientQuery(db, time.Now().UnixMilli(), expireDiffMs, trafficDiffBytes)
+	q.scopeOwnerID = params.ScopeOwnerID
 
 	var total int64
-	if err := db.Model(&model.ClientRecord{}).Count(&total).Error; err != nil {
+	if err := q.clients().Count(&total).Error; err != nil {
 		return nil, err
 	}
 
@@ -431,7 +441,7 @@ func (s *ClientService) ListPaged(inboundSvc *InboundService, settingSvc *Settin
 		}
 	}
 
-	groups, err := s.listGroupNames(params.GroupOwnerID)
+	groups, err := s.listGroupNames(params.ScopeOwnerID)
 	if err != nil {
 		return nil, err
 	}
@@ -611,10 +621,10 @@ func (q clientQuery) onlineEmails(onlines []string) ([]string, int, error) {
 	count := 0
 	for _, batch := range chunkStrings(onlines, sqlInChunk) {
 		var page []string
-		if err := q.db.Model(&model.ClientRecord{}).
-			Where("COALESCE(enable, FALSE) = TRUE AND email IN ?", batch).
-			Order("id ASC").
-			Pluck("email", &page).Error; err != nil {
+		if err := q.clients().
+			Where(sqlClientEnabled+" = TRUE AND c.email IN ?", batch).
+			Order("c.id ASC").
+			Pluck("c.email", &page).Error; err != nil {
 			return nil, 0, err
 		}
 		count += len(page)

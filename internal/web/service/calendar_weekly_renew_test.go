@@ -10,10 +10,11 @@ func TestNextWeeklyRenewal_RepeatedMidnight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Use a historical transition so future changes to Cuba's DST rules cannot move it.
 	for _, tt := range []struct{ expiry, want string }{
-		{"2026-10-25T00:00:00-04:00", "2026-11-01T00:00:00-04:00"},
-		{"2026-11-01T00:00:00-04:00", "2026-11-08T00:00:00-05:00"},
-		{"2026-11-01T00:00:00-05:00", "2026-11-08T00:00:00-05:00"},
+		{"2024-10-27T00:00:00-04:00", "2024-11-03T00:00:00-04:00"},
+		{"2024-11-03T00:00:00-04:00", "2024-11-10T00:00:00-05:00"},
+		{"2024-11-03T00:00:00-05:00", "2024-11-10T00:00:00-05:00"},
 	} {
 		from, err := time.Parse(time.RFC3339, tt.expiry)
 		if err != nil {
