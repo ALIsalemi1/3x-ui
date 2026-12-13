@@ -2664,6 +2664,8 @@
       "planPreset": "{gb} گیگابایت / {days} روز",
       "status": {
         "pending_payment": "در انتظار پرداخت",
+        "processing": "در حال پردازش",
+        "delivered": "تحویل شده، در انتظار ثبت نهایی",
         "pending_review": "در انتظار بررسی",
         "approved": "تأیید شده",
         "rejected": "رد شده",

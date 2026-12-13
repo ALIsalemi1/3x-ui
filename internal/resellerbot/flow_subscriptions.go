@@ -54,7 +54,7 @@ func (inst *botInstance) sendSubscriptionList(chatID, buyerTgID int64, buyerUser
 	var rows [][]telego.InlineKeyboardButton
 	for _, sub := range subs {
 		label := sub.ClientEmail
-		plan, _ := botSvc.GetPlan(inst.ownerId, sub.PlanId)
+		plan, _ := botSvc.SubscriptionPlan(sub)
 		stats, err := botSvc.GetSubscriptionStats(sub.ClientEmail)
 		if plan != nil && plan.IsTrial {
 			if err != nil || (stats.ExpiryTime > 0 && stats.ExpiryTime <= time.Now().UnixMilli()) {
@@ -194,7 +194,7 @@ func (inst *botInstance) resendTrial(chatID, buyerTgID int64, buyerUsername, lan
 	if err == nil {
 		if subscriptions, err := botSvc.ListSubscriptions(inst.ownerId, customer.Id); err == nil {
 			for _, subscription := range subscriptions {
-				if plan, err := botSvc.GetPlan(inst.ownerId, subscription.PlanId); err == nil && plan.IsTrial {
+				if plan, err := botSvc.SubscriptionPlan(subscription); err == nil && plan.IsTrial {
 					stats, err := botSvc.GetSubscriptionStats(subscription.ClientEmail)
 					if err != nil || !stats.Enable || (stats.ExpiryTime > 0 && stats.ExpiryTime <= time.Now().UnixMilli()) || (stats.Total > 0 && stats.Up+stats.Down >= stats.Total) {
 						continue

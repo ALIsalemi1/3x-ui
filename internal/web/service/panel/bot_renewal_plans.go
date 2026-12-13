@@ -134,6 +134,7 @@ func (s *BotService) CreateRenewalPlanOrder(ownerId, subscriptionId, planId int,
 		return nil, err
 	}
 	order := s.newOrder(ownerId, model.BotOrderKindRenewal, plan.Id, subscriptionId, buyerId, username, 0, plan.PriceToman)
+	order.PlanSnapshot = &plan
 	if err := database.GetDB().Create(order).Error; err != nil {
 		return nil, err
 	}

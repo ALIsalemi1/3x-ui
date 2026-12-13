@@ -172,6 +172,18 @@ func (s *BotService) GetPlan(ownerId, id int) (*model.BotPlan, error) {
 	return plan, err
 }
 
+// Older open invoices have no immutable terms. Keep their source plan intact.
+func checkLegacyInvoices(ownerID, planID int) error {
+	var n int64
+	if err := database.GetDB().Model(&model.BotOrder{}).Where("owner_id = ? AND plan_id = ? AND plan_snapshot IS NULL AND status IN ?", ownerID, planID, []string{model.BotOrderPendingPayment, model.BotOrderPendingReview, model.BotOrderProcessing}).Count(&n).Error; err != nil {
+		return err
+	}
+	if n > 0 {
+		return errors.New("complete the older pending invoices before changing this plan")
+	}
+	return nil
+}
+
 func (s *BotService) SavePlan(plan *model.BotPlan) error {
 	if plan.Name == "" {
 		return errors.New("plan name is required")
@@ -183,6 +195,11 @@ func (s *BotService) SavePlan(plan *model.BotPlan) error {
 		return errors.New("at least one inbound is required")
 	}
 	db := database.GetDB()
+	if plan.Id != 0 {
+		if err := checkLegacyInvoices(plan.OwnerId, plan.Id); err != nil {
+			return err
+		}
+	}
 	if plan.IsTrial {
 		// At most one trial plan per owner — demote any other.
 		if err := db.Model(&model.BotPlan{}).
@@ -208,6 +225,9 @@ func (s *BotService) SavePlan(plan *model.BotPlan) error {
 }
 
 func (s *BotService) DeletePlan(ownerId, id int) error {
+	if err := checkLegacyInvoices(ownerId, id); err != nil {
+		return err
+	}
 	return database.GetDB().Where("id = ? AND owner_id = ?", id, ownerId).Delete(&model.BotPlan{}).Error
 }
 

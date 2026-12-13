@@ -27,6 +27,9 @@ func (j *ResellerBotJob) Run() {
 		return
 	}
 
+	if err := j.botService.FinishDeliveredOrders(); err != nil {
+		logger.Warning("bot order finalization failed:", err)
+	}
 	if n, err := j.botService.ExpireStalePendingOrders(); err != nil {
 		logger.Warning("reseller bot job: expire stale orders failed:", err)
 	} else if n > 0 {

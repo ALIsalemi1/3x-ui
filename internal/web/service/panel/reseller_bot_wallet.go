@@ -17,58 +17,68 @@ import (
 // balance change, so the balance is never mutated without an audit trail.
 
 func (s *BotService) CreditWallet(ownerId, customerId int, kind string, amountToman int64, relatedOrderId int, note string) error {
-	if amountToman <= 0 {
-		return errors.New("credit amount must be positive")
-	}
 	return database.GetDB().Transaction(func(tx *gorm.DB) error {
-		var customer model.BotCustomer
-		if err := database.LockForUpdate(tx).
-			Where("id = ? AND owner_id = ?", customerId, ownerId).First(&customer).Error; err != nil {
-			return err
-		}
-		newBalance := customer.WalletBalanceToman + amountToman
-		if err := tx.Model(&customer).Update("wallet_balance_toman", newBalance).Error; err != nil {
-			return err
-		}
-		return tx.Create(&model.BotWalletTransaction{
-			OwnerId:           ownerId,
-			CustomerId:        customerId,
-			Kind:              kind,
-			AmountToman:       amountToman,
-			BalanceAfterToman: newBalance,
-			RelatedOrderId:    relatedOrderId,
-			Note:              note,
-		}).Error
+		return creditWalletTx(tx, ownerId, customerId, kind, amountToman, relatedOrderId, note)
 	})
 }
 
+func creditWalletTx(tx *gorm.DB, ownerId, customerId int, kind string, amountToman int64, relatedOrderId int, note string) error {
+	if amountToman <= 0 {
+		return errors.New("credit amount must be positive")
+	}
+
+	var customer model.BotCustomer
+	if err := database.LockForUpdate(tx).
+		Where("id = ? AND owner_id = ?", customerId, ownerId).First(&customer).Error; err != nil {
+		return err
+	}
+	newBalance := customer.WalletBalanceToman + amountToman
+	if err := tx.Model(&customer).Update("wallet_balance_toman", newBalance).Error; err != nil {
+		return err
+	}
+	return tx.Create(&model.BotWalletTransaction{
+		OwnerId:           ownerId,
+		CustomerId:        customerId,
+		Kind:              kind,
+		AmountToman:       amountToman,
+		BalanceAfterToman: newBalance,
+		RelatedOrderId:    relatedOrderId,
+		Note:              note,
+	}).Error
+}
+
 func (s *BotService) DebitWallet(ownerId, customerId int, kind string, amountToman int64, relatedOrderId int, note string) error {
+	return database.GetDB().Transaction(func(tx *gorm.DB) error {
+		return debitWalletTx(tx, ownerId, customerId, kind, amountToman, relatedOrderId, note)
+	})
+}
+
+func debitWalletTx(tx *gorm.DB, ownerId, customerId int, kind string, amountToman int64, relatedOrderId int, note string) error {
 	if amountToman <= 0 {
 		return errors.New("debit amount must be positive")
 	}
-	return database.GetDB().Transaction(func(tx *gorm.DB) error {
-		var customer model.BotCustomer
-		if err := database.LockForUpdate(tx).
-			Where("id = ? AND owner_id = ?", customerId, ownerId).First(&customer).Error; err != nil {
-			return err
-		}
-		if customer.WalletBalanceToman < amountToman {
-			return errors.New("insufficient wallet balance")
-		}
-		newBalance := customer.WalletBalanceToman - amountToman
-		if err := tx.Model(&customer).Update("wallet_balance_toman", newBalance).Error; err != nil {
-			return err
-		}
-		return tx.Create(&model.BotWalletTransaction{
-			OwnerId:           ownerId,
-			CustomerId:        customerId,
-			Kind:              kind,
-			AmountToman:       -amountToman,
-			BalanceAfterToman: newBalance,
-			RelatedOrderId:    relatedOrderId,
-			Note:              note,
-		}).Error
-	})
+
+	var customer model.BotCustomer
+	if err := database.LockForUpdate(tx).
+		Where("id = ? AND owner_id = ?", customerId, ownerId).First(&customer).Error; err != nil {
+		return err
+	}
+	if customer.WalletBalanceToman < amountToman {
+		return errors.New("insufficient wallet balance")
+	}
+	newBalance := customer.WalletBalanceToman - amountToman
+	if err := tx.Model(&customer).Update("wallet_balance_toman", newBalance).Error; err != nil {
+		return err
+	}
+	return tx.Create(&model.BotWalletTransaction{
+		OwnerId:           ownerId,
+		CustomerId:        customerId,
+		Kind:              kind,
+		AmountToman:       -amountToman,
+		BalanceAfterToman: newBalance,
+		RelatedOrderId:    relatedOrderId,
+		Note:              note,
+	}).Error
 }
 
 // RedeemCode credits a customer's wallet from a gift code, consuming one use

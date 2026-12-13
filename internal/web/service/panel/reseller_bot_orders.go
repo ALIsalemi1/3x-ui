@@ -9,6 +9,8 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/random"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+
+	"gorm.io/gorm"
 )
 
 func (s *BotService) ListOrders(ownerId int, status string) ([]model.BotOrder, error) {
@@ -76,6 +78,7 @@ func (s *BotService) CreatePurchaseOrder(ownerId, planId int, buyerTgId int64, b
 		return nil, err
 	}
 	order := s.newOrder(ownerId, model.BotOrderKindPurchase, planId, 0, buyerTgId, buyerUsername, paymentMethodId, plan.PriceToman)
+	order.PlanSnapshot = plan
 	order.RequestedEmail = requestedEmail
 	if err := s.applyDiscount(order, discountCode, plan.PriceToman); err != nil {
 		return nil, err
@@ -94,10 +97,11 @@ func (s *BotService) CreateRenewalOrder(ownerId, subscriptionId int, buyerTgId i
 		return nil, err
 	}
 	plan := &model.BotPlan{}
-	if err := database.GetDB().First(plan, sub.PlanId).Error; err != nil {
+	if err := database.GetDB().Where("owner_id = ?", ownerId).First(plan, sub.PlanId).Error; err != nil {
 		return nil, err
 	}
 	order := s.newOrder(ownerId, model.BotOrderKindRenewal, sub.PlanId, sub.Id, buyerTgId, buyerUsername, paymentMethodId, plan.PriceToman)
+	order.PlanSnapshot = plan
 	if err := s.applyDiscount(order, discountCode, plan.PriceToman); err != nil {
 		return nil, err
 	}
@@ -140,11 +144,12 @@ func (s *BotService) ApplyDiscountToOrder(orderId int, code string) (*model.BotO
 		return nil, err
 	}
 	final := basePrice - off
-	if err := db.Model(order).Updates(map[string]any{
+	result := db.Model(order).Where("status = ?", model.BotOrderPendingPayment).Updates(map[string]any{
 		"discount_code_id":      dc.Id,
 		"discount_amount_toman": off,
 		"final_amount_toman":    final,
-	}).Error; err != nil {
+	})
+	if err := changedOrder(result); err != nil {
 		return nil, err
 	}
 	order.DiscountCodeId = dc.Id
@@ -204,35 +209,32 @@ func (s *BotService) CancelOrder(ownerId, orderId int) error {
 	return nil
 }
 
-// settleOrder performs the actual effect of an approval: provisions a new
-// client (purchase), extends an existing one without touching its used
-// traffic (renewal — see ClientService.UpdateByEmail), or
-// credits the wallet (topup). Shared by the owner-reviewed ApproveOrder path
-// and the instant PayOrderFromWallet path.
-func (s *BotService) settleOrder(order *model.BotOrder) (string, error) {
-	switch order.Kind {
-	case model.BotOrderKindTopup:
-		customer, err := s.GetOrCreateCustomer(order.OwnerId, order.BuyerTgId, order.BuyerUsername)
-		if err != nil {
-			return "", err
+func (s *BotService) OrderPlan(order *model.BotOrder) (*model.BotPlan, error) {
+	if plan := order.PlanSnapshot; plan != nil {
+		if plan.OwnerId != order.OwnerId || plan.Id != order.PlanId {
+			return nil, errors.New("order plan mismatch")
 		}
-		if err := s.CreditWallet(order.OwnerId, customer.Id, model.BotWalletTxTopup,
-			order.FinalAmountToman, order.Id, "wallet top-up"); err != nil {
-			return "", err
-		}
-		return "", nil
+		return plan, nil
+	}
+	return s.GetPlan(order.OwnerId, order.PlanId)
+}
 
+func (s *BotService) settleOrder(order *model.BotOrder, customer *model.BotCustomer, trial bool) (string, error) {
+	plan, err := s.OrderPlan(order)
+	if err != nil {
+		return "", err
+	}
+	if plan.IsTrial != trial {
+		return "", errors.New("order plan type changed")
+	}
+	switch order.Kind {
 	case model.BotOrderKindRenewal:
 		sub := &model.BotSubscription{}
 		if err := database.GetDB().First(sub, order.SubscriptionId).Error; err != nil {
 			return "", err
 		}
-		plan := &model.BotPlan{}
-		if err := database.GetDB().First(plan, order.PlanId).Error; err != nil {
-			return "", err
-		}
 		current, err := s.GetPlan(order.OwnerId, sub.PlanId)
-		if err != nil || sub.OwnerId != order.OwnerId || !compatibleRenewal(*current, *plan) || !allowedRenewalInbounds(order.OwnerId, plan.InboundIds) {
+		if err != nil || sub.OwnerId != order.OwnerId || sub.CustomerId != customer.Id || !compatibleRenewal(*current, *plan) || !allowedRenewalInbounds(order.OwnerId, plan.InboundIds) {
 			return "", errors.New("renewal plan unavailable")
 		}
 		inboundSvc := &service.InboundService{}
@@ -241,7 +243,7 @@ func (s *BotService) settleOrder(order *model.BotOrder) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if record.OwnerId != order.OwnerId {
+		if record.OwnerId != order.OwnerId || (sub.IssuedClientId > 0 && record.Id != sub.IssuedClientId) {
 			return "", errors.New("subscription owner has changed")
 		}
 		updated := *record.ToClient()
@@ -250,19 +252,20 @@ func (s *BotService) settleOrder(order *model.BotOrder) (string, error) {
 			return "", err
 		}
 		updated.Enable = true
-		if _, err := clientSvc.UpdateByEmail(inboundSvc, sub.ClientEmail, updated, record.LimitHwid); err != nil {
+		if err := rememberDeliveryTarget(order, sub.ClientEmail); err != nil {
 			return "", err
 		}
-		if err := database.GetDB().Model(sub).Updates(map[string]any{"plan_id": plan.Id, "reminder_flags": 0, "reminder_expiry": 0, "reminder_total": 0}).Error; err != nil {
-			return "", err
+		restart, err := clientSvc.UpdateByEmail(inboundSvc, sub.ClientEmail, updated, record.LimitHwid)
+		if restart {
+			(&service.XrayService{}).SetToNeedRestart()
 		}
-		return sub.ClientEmail, nil
-
+		if err != nil {
+			return "", errors.Join(errDeliveryUncertain, err)
+		}
+		return sub.ClientEmail, recordDelivery(order, sub.ClientEmail, func(tx *gorm.DB) error {
+			return changedOrder(tx.Model(sub).Updates(map[string]any{"plan_id": plan.Id, "issued_client_id": record.Id, "trial_expiry": 0, "reminder_flags": 0, "reminder_expiry": 0, "reminder_total": 0}))
+		})
 	default: // purchase
-		plan := &model.BotPlan{}
-		if err := database.GetDB().First(plan, order.PlanId).Error; err != nil {
-			return "", err
-		}
 		owner := &model.User{}
 		if err := database.GetDB().First(owner, order.OwnerId).Error; err != nil {
 			return "", err
@@ -286,6 +289,9 @@ func (s *BotService) settleOrder(order *model.BotOrder) (string, error) {
 		if email == "" {
 			email = "bot-" + random.NumLower(10)
 		}
+		if plan.DurationDays <= 0 || int64(plan.DurationDays) > math.MaxInt64/msPerDay {
+			return "", errors.New("invalid duration")
+		}
 		expiry := -(int64(plan.DurationDays) * msPerDay)
 		if plan.IsTrial {
 			// A trial expires even when the recipient never connects.
@@ -304,26 +310,39 @@ func (s *BotService) settleOrder(order *model.BotOrder) (string, error) {
 		}
 		inboundSvc := &service.InboundService{}
 		clientSvc := &service.ClientService{}
-		if _, err := clientSvc.Create(inboundSvc, &service.ClientCreatePayload{
+		if _, lookupErr := clientSvc.GetRecordByEmail(nil, email); lookupErr == nil {
+			return "", errors.New("client name already in use")
+		} else if !errors.Is(lookupErr, gorm.ErrRecordNotFound) {
+			return "", lookupErr
+		}
+		if err := rememberDeliveryTarget(order, email); err != nil {
+			return "", err
+		}
+		restart, err := clientSvc.Create(inboundSvc, &service.ClientCreatePayload{
 			Client:     client,
 			InboundIds: plan.InboundIds,
-		}); err != nil {
-			return "", err
+		})
+		if restart {
+			(&service.XrayService{}).SetToNeedRestart()
 		}
-
-		customer, err := s.GetOrCreateCustomer(order.OwnerId, order.BuyerTgId, order.BuyerUsername)
 		if err != nil {
+			if _, lookupErr := clientSvc.GetRecordByEmail(nil, email); !errors.Is(lookupErr, gorm.ErrRecordNotFound) {
+				return "", errors.Join(errDeliveryUncertain, err)
+			}
 			return "", err
 		}
-		if err := database.GetDB().Create(&model.BotSubscription{
-			OwnerId:     order.OwnerId,
-			CustomerId:  customer.Id,
-			ClientEmail: email,
-			PlanId:      plan.Id,
-		}).Error; err != nil {
-			return "", err
+		sub := model.BotSubscription{OwnerId: order.OwnerId, CustomerId: customer.Id, ClientEmail: email, PlanId: plan.Id}
+		rec, err := clientSvc.GetRecordByEmail(nil, email)
+		if err != nil {
+			return "", errors.Join(errDeliveryUncertain, err)
 		}
-		return email, nil
+		sub.IssuedClientId = rec.Id
+		if trial {
+			sub.TrialExpiry = expiry
+		}
+		return email, recordDelivery(order, email, func(tx *gorm.DB) error {
+			return tx.Create(&sub).Error
+		})
 	}
 }
 
@@ -339,84 +358,6 @@ func (s *BotService) afterSettled(order *model.BotOrder) {
 	}
 }
 
-// PayOrderFromWallet debits the buyer's wallet and settles the order
-// immediately, with no owner review — the funds were already verified when
-// the wallet was topped up. On settlement failure the debit is refunded.
-func (s *BotService) PayOrderFromWallet(orderId int) (*model.BotOrder, string, error) {
-	db := database.GetDB()
-	order := &model.BotOrder{}
-	if err := db.First(order, orderId).Error; err != nil {
-		return nil, "", err
-	}
-	if order.Status != model.BotOrderPendingPayment {
-		return nil, "", errors.New("order is not awaiting payment")
-	}
-	if order.Kind == model.BotOrderKindTopup {
-		return nil, "", errors.New("a wallet top-up requires an external payment method")
-	}
-	customer, err := s.GetOrCreateCustomer(order.OwnerId, order.BuyerTgId, order.BuyerUsername)
-	if err != nil {
-		return nil, "", err
-	}
-	if err := s.DebitWallet(order.OwnerId, customer.Id, model.BotWalletTxPurchase,
-		order.FinalAmountToman, order.Id, "order "+order.PublicToken); err != nil {
-		return nil, "", err
-	}
-	clientEmail, err := s.settleOrder(order)
-	if err != nil {
-		_ = s.CreditWallet(order.OwnerId, customer.Id, model.BotWalletTxRefund,
-			order.FinalAmountToman, order.Id, "refund: settlement failed")
-		return nil, "", err
-	}
-	now := time.Now().UnixMilli()
-	if err := db.Model(order).Updates(map[string]any{
-		"status":          model.BotOrderApproved,
-		"client_email":    clientEmail,
-		"pay_from_wallet": true,
-		"paid_at":         now,
-		"reviewed_at":     now,
-	}).Error; err != nil {
-		return nil, "", err
-	}
-	order.Status = model.BotOrderApproved
-	order.ClientEmail = clientEmail
-	order.PayFromWallet = true
-	s.afterSettled(order)
-	return order, clientEmail, nil
-}
-
-// ApproveOrder validates a pending_review order (proof already submitted for
-// card/crypto payment), settles it, and marks it approved. Returns the
-// affected client's email so the caller can message it to the buyer.
-func (s *BotService) ApproveOrder(orderId, reviewerId int) (*model.BotOrder, string, error) {
-	db := database.GetDB()
-	order := &model.BotOrder{}
-	if err := db.First(order, orderId).Error; err != nil {
-		return nil, "", err
-	}
-	if order.Status != model.BotOrderPendingReview {
-		return nil, "", errors.New("order is not pending review")
-	}
-	clientEmail, err := s.settleOrder(order)
-	if err != nil {
-		return nil, "", err
-	}
-	now := time.Now().UnixMilli()
-	if err := db.Model(order).Updates(map[string]any{
-		"status":       model.BotOrderApproved,
-		"client_email": clientEmail,
-		"paid_at":      now,
-		"reviewed_at":  now,
-		"reviewed_by":  reviewerId,
-	}).Error; err != nil {
-		return nil, "", err
-	}
-	order.Status = model.BotOrderApproved
-	order.ClientEmail = clientEmail
-	s.afterSettled(order)
-	return order, clientEmail, nil
-}
-
 func (s *BotService) RejectOrder(orderId, reviewerId int, reason string) (*model.BotOrder, error) {
 	db := database.GetDB()
 	order := &model.BotOrder{}
@@ -427,12 +368,12 @@ func (s *BotService) RejectOrder(orderId, reviewerId int, reason string) (*model
 		return nil, errors.New("order is not pending review")
 	}
 	now := time.Now().UnixMilli()
-	if err := db.Model(order).Updates(map[string]any{
+	if err := changedOrder(db.Model(order).Where("status = ?", model.BotOrderPendingReview).Updates(map[string]any{
 		"status":        model.BotOrderRejected,
 		"reject_reason": reason,
 		"reviewed_at":   now,
 		"reviewed_by":   reviewerId,
-	}).Error; err != nil {
+	})); err != nil {
 		return nil, err
 	}
 	order.Status = model.BotOrderRejected
@@ -493,26 +434,22 @@ func (s *BotService) ClaimTrial(ownerId int, buyerTgId int64, buyerUsername stri
 		return "", errors.New("no trial plan available")
 	}
 	order := s.newOrder(ownerId, model.BotOrderKindPurchase, plan.Id, 0, buyerTgId, buyerUsername, 0, 0)
-	if err := db.Create(order).Error; err != nil {
-		return "", err
-	}
-	email, err := s.settleOrder(order)
+	order.PlanSnapshot = plan
+	order.Status = model.BotOrderProcessing
+	err = db.Transaction(func(tx *gorm.DB) error {
+		if err := changedOrder(tx.Model(customer).Where("trial_used = ?", false).Update("trial_used", true)); err != nil {
+			return err
+		}
+		return tx.Create(order).Error
+	})
 	if err != nil {
 		return "", err
 	}
-	now := time.Now().UnixMilli()
-	if err := db.Model(order).Updates(map[string]any{
-		"status":       model.BotOrderApproved,
-		"client_email": email,
-		"paid_at":      now,
-		"reviewed_at":  now,
-	}).Error; err != nil {
-		return "", err
+	email, err := s.settleOrder(order, customer, true)
+	if err != nil {
+		return "", s.undoSettlement(order, customer, true, err)
 	}
-	if err := db.Model(&model.BotCustomer{}).Where("id = ?", customer.Id).Update("trial_used", true).Error; err != nil {
-		return "", err
-	}
-	return email, nil
+	return email, s.finishDelivery(order)
 }
 
 // ExpireStalePendingOrders marks pending_payment orders older than the TTL

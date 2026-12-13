@@ -1259,6 +1259,8 @@ func (BotRedeemCode) TableName() string { return "bot_redeem_codes" }
 const (
 	BotOrderPendingPayment = "pending_payment"
 	BotOrderPendingReview  = "pending_review"
+	BotOrderProcessing     = "processing"
+	BotOrderDelivered      = "delivered"
 	BotOrderApproved       = "approved"
 	BotOrderRejected       = "rejected"
 	BotOrderExpired        = "expired"
@@ -1275,9 +1277,10 @@ const (
 // BotOrder is one buyer's purchase attempt, from plan selection through manual
 // payment review to (on approval) the client it provisioned.
 type BotOrder struct {
-	Id      int `json:"id" gorm:"primaryKey;autoIncrement"`
-	OwnerId int `json:"ownerId" gorm:"index"`
-	PlanId  int `json:"planId" gorm:"index"`
+	PlanSnapshot *BotPlan `json:"-" gorm:"serializer:json;type:text"`
+	Id           int      `json:"id" gorm:"primaryKey;autoIncrement"`
+	OwnerId      int      `json:"ownerId" gorm:"index"`
+	PlanId       int      `json:"planId" gorm:"index"`
 	// SubscriptionId is set only for Kind==BotOrderKindRenewal — which
 	// existing BotSubscription/client to extend, instead of provisioning new.
 	SubscriptionId      int    `json:"subscriptionId" gorm:"default:0"`
@@ -1310,6 +1313,8 @@ func (BotOrder) TableName() string { return "bot_orders" }
 // BotSubscription is one provisioned client (created on first approval, not
 // duplicated by renewals) — the anchor for "my subscriptions" and auto-renew.
 type BotSubscription struct {
+	IssuedClientId   int    `json:"-" gorm:"default:0"`
+	TrialExpiry      int64  `json:"-" gorm:"default:0"`
 	Id               int    `json:"id" gorm:"primaryKey;autoIncrement"`
 	OwnerId          int    `json:"ownerId" gorm:"index"`
 	CustomerId       int    `json:"customerId" gorm:"index"`

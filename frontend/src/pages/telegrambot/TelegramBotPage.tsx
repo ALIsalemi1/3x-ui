@@ -163,6 +163,8 @@ const PLAN_PRESETS = [
 const STATUS_COLORS: Record<string, string> = {
   pending_payment: 'default',
   pending_review: 'blue',
+  processing: 'gold',
+  delivered: 'cyan',
   approved: 'green',
   rejected: 'red',
   expired: 'default',

@@ -70,7 +70,7 @@ func (inst *botInstance) handleOrdersCommand(_ *th.Context, message telego.Messa
 // both /orders and the pending-review push notification, so an owner never
 // has to run /orders manually just to see what they're approving.
 func (inst *botInstance) sendOrderReviewCard(chatID int64, o model.BotOrder) {
-	plan, _ := botSvc.GetPlan(inst.ownerId, o.PlanId)
+	plan, _ := botSvc.OrderPlan(&o)
 	planName := kindLabel(langFA, o.Kind)
 	if plan != nil {
 		planName = plan.Name

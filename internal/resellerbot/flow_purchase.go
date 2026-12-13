@@ -28,6 +28,8 @@ func statusLabel(lang, status string) string {
 	switch status {
 	case model.BotOrderPendingPayment:
 		return t(lang, "statusPendingPayment")
+	case model.BotOrderProcessing, model.BotOrderDelivered:
+		return t(lang, "statusProcessing")
 	case model.BotOrderPendingReview:
 		return t(lang, "statusPendingReview")
 	case model.BotOrderApproved:
@@ -173,7 +175,7 @@ func (inst *botInstance) sendInvoiceCard(chatID int64, orderID int, lang string)
 		inst.send(chatID, t(lang, "error"))
 		return
 	}
-	plan, _ := botSvc.GetPlan(inst.ownerId, order.PlanId)
+	plan, _ := botSvc.OrderPlan(order)
 	planName := "-"
 	if plan != nil {
 		planName = plan.Name
@@ -287,6 +289,10 @@ func (inst *botInstance) handleInvoicePayStart(chatID int64, orderIDStr, lang st
 		inst.send(chatID, t(lang, "error"))
 		return
 	}
+	if order.Status != model.BotOrderPendingPayment {
+		inst.sendInvoiceCard(chatID, order.Id, lang)
+		return
+	}
 	methods, err := botSvc.ListPaymentMethods(inst.ownerId)
 	if err != nil {
 		inst.send(chatID, t(lang, "error"))
@@ -352,6 +358,10 @@ func (inst *botInstance) handlePayFromWallet(chatID int64, orderIDStr, lang stri
 	}
 	_, email, err := botSvc.PayOrderFromWallet(orderID)
 	if err != nil {
+		if invoice, lookup := botSvc.GetOrder(inst.ownerId, orderID); lookup == nil && invoice.Status != model.BotOrderPendingPayment {
+			inst.sendInvoiceCard(chatID, orderID, lang)
+			return
+		}
 		if err.Error() == "insufficient wallet balance" {
 			inst.send(chatID, t(lang, "insufficientBalance"))
 		} else {

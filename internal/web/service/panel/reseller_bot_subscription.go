@@ -27,6 +27,20 @@ func (s *BotService) GetSubscriptionStats(clientEmail string) (*SubscriptionStat
 	return &SubscriptionStats{Up: tr.Up, Down: tr.Down, Total: tr.Total, ExpiryTime: tr.ExpiryTime, Enable: tr.Enable}, nil
 }
 
+// An explicit issuance record takes precedence over changes to the catalog.
+func (s *BotService) SubscriptionPlan(sub model.BotSubscription) (*model.BotPlan, error) {
+	plan, err := s.GetPlan(sub.OwnerId, sub.PlanId)
+	if sub.IssuedClientId > 0 && sub.TrialExpiry > 0 {
+		if err != nil {
+			return &model.BotPlan{IsTrial: true, Name: sub.ClientEmail}, nil
+		}
+		plan.IsTrial = true
+	} else if sub.IssuedClientId > 0 && err == nil {
+		plan.IsTrial = false
+	}
+	return plan, err
+}
+
 func (s *BotService) ListSubscriptions(ownerId, customerId int) ([]model.BotSubscription, error) {
 	var subs []model.BotSubscription
 	err := database.GetDB().Where("owner_id = ? AND customer_id = ?", ownerId, customerId).
@@ -103,9 +117,8 @@ func (s *BotService) CleanupExpiredTrials(now time.Time) error {
 	db := database.GetDB()
 	var subs []model.BotSubscription
 	if err := db.Model(&model.BotSubscription{}).
-		Joins("JOIN bot_plans p ON p.id = bot_subscriptions.plan_id AND p.owner_id = bot_subscriptions.owner_id").
 		Joins("JOIN clients tr ON tr.email = bot_subscriptions.client_email AND tr.owner_id = bot_subscriptions.owner_id").
-		Where("p.is_trial = ? AND tr.expiry_time > 0 AND tr.expiry_time <= ?", true, now.UnixMilli()).
+		Where("bot_subscriptions.issued_client_id = tr.id AND bot_subscriptions.trial_expiry = tr.expiry_time AND tr.expiry_time > 0 AND tr.expiry_time <= ?", now.UnixMilli()).
 		Find(&subs).Error; err != nil {
 		return err
 	}
@@ -113,14 +126,10 @@ func (s *BotService) CleanupExpiredTrials(now time.Time) error {
 	clients := &service.ClientService{}
 	var failures error
 	for _, sub := range subs {
-		plan, err := s.GetPlan(sub.OwnerId, sub.PlanId)
-		if err != nil || !plan.IsTrial {
-			continue
-		}
 		var renewals int64
 		if err := db.Model(&model.BotOrder{}).
 			Where("owner_id = ? AND subscription_id = ? AND kind = ?", sub.OwnerId, sub.Id, model.BotOrderKindRenewal).
-			Where("status IN ?", []string{model.BotOrderPendingPayment, model.BotOrderPendingReview, model.BotOrderApproved}).
+			Where("status IN ?", []string{model.BotOrderPendingPayment, model.BotOrderPendingReview, model.BotOrderProcessing, model.BotOrderDelivered, model.BotOrderApproved}).
 			Count(&renewals).Error; err != nil {
 			failures = errors.Join(failures, err)
 			continue
@@ -136,7 +145,7 @@ func (s *BotService) CleanupExpiredTrials(now time.Time) error {
 			failures = errors.Join(failures, err)
 			continue
 		}
-		if record.OwnerId != sub.OwnerId || record.ExpiryTime <= 0 || record.ExpiryTime > now.UnixMilli() {
+		if record.Id != sub.IssuedClientId || record.ExpiryTime != sub.TrialExpiry || record.OwnerId != sub.OwnerId || record.ExpiryTime <= 0 || record.ExpiryTime > now.UnixMilli() {
 			continue
 		}
 		restart, err := clients.Delete(&service.InboundService{}, record.Id, false)
