@@ -503,6 +503,42 @@ func TestListPagedSummary(t *testing.T) {
 	})
 }
 
+func TestListPagedResellerSummary(t *testing.T) {
+	svc, inboundSvc, settingSvc := setupPagingServices(t)
+	seedPagingClients(t)
+
+	const ownerID = 42
+	db := database.GetDB()
+	if err := db.Model(&model.ClientRecord{}).
+		Where("email IN ?", []string{"alpha@x", "charlie@x", "juliet@x"}).
+		Update("owner_id", ownerID).Error; err != nil {
+		t.Fatal(err)
+	}
+	page, err := svc.ListPaged(inboundSvc, settingSvc, ClientPageParams{ScopeOwnerID: ownerID, Filter: "depleted"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Total != 3 || page.Summary.Total != 3 || page.Summary.Active != 2 || page.Filtered != 1 {
+		t.Fatalf("unexpected reseller counts: %+v", page)
+	}
+	if len(page.Items) != 1 || page.Items[0].Email != "charlie@x" ||
+		!slices.Equal(page.Summary.Depleted, []string{"charlie@x"}) ||
+		len(page.Summary.Expiring) != 0 || len(page.Summary.Deactive) != 0 ||
+		!slices.Equal(page.Groups, []string{"VIP"}) {
+		t.Fatalf("unexpected reseller clients, summary, or groups: %+v", page)
+	}
+
+	q := newClientQuery(db, time.Now().UnixMilli(), 0, 0)
+	q.scopeOwnerID = ownerID
+	online, count, err := q.onlineEmails([]string{"alpha@x", "bravo@x"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 || !slices.Equal(online, []string{"alpha@x"}) {
+		t.Fatalf("unexpected reseller online clients: %v (count %d)", online, count)
+	}
+}
+
 func TestListPagedSummaryEmailListsAreCapped(t *testing.T) {
 	svc, inboundSvc, settingSvc := setupPagingServices(t)
 	db := database.GetDB()

@@ -130,8 +130,8 @@ func (a *ClientController) listPaged(c *gin.Context) {
 	}
 	user := session.GetLoginUser(c)
 	if user.Role == "reseller" {
-		params.OwnerID = user.Id
-		params.GroupOwnerID = user.Id
+		params.OwnerID = 0
+		params.ScopeOwnerID = user.Id
 	}
 	resp, err := a.clientService.ListPaged(&a.inboundService, &a.settingService, params)
 	if err != nil {
