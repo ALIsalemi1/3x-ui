@@ -1,6 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, Col, ConfigProvider, Layout, Result, Row, Spin, Statistic } from 'antd';
+import { useNavigate } from 'react-router';
+import {
+  Button,
+  Card,
+  Col,
+  ConfigProvider,
+  Layout,
+  Progress,
+  Result,
+  Row,
+  Space,
+  Spin,
+  Statistic,
+  Typography,
+} from 'antd';
 import {
   CloudDownloadOutlined,
   CloudUploadOutlined,
@@ -8,6 +22,8 @@ import {
   TeamOutlined,
   CheckCircleOutlined,
   DatabaseOutlined,
+  PlusOutlined,
+  ReloadOutlined,
 } from '@ant-design/icons';
 
 import { useTheme } from '@/hooks/useTheme';
@@ -37,11 +53,13 @@ function formatBytes(bytes: number): string {
 
 export default function ResellerOverviewPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { isDark, isUltra, antdThemeConfig } = useTheme();
   const { isMobile } = useMediaQuery();
   const [overview, setOverview] = useState<ResellerOverview | null>(null);
   const [fetched, setFetched] = useState(false);
   const [fetchError, setFetchError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
   const pageClass = useMemo(() => {
     const classes = ['reseller-page'];
@@ -54,9 +72,11 @@ export default function ResellerOverviewPage() {
     () =>
       HttpUtil.get<ResellerOverview>('/panel/api/user/overview')
         .then((resp) => {
-          setFetchError('');
           if (resp.success && resp.obj) {
             setOverview(resp.obj);
+            setFetchError('');
+          } else {
+            setFetchError(t('somethingWentWrong'));
           }
         })
         .catch(() => {
@@ -64,11 +84,13 @@ export default function ResellerOverviewPage() {
         })
         .finally(() => {
           setFetched(true);
+          setRefreshing(false);
         }),
     [t],
   );
 
   const refreshData = () => {
+    setRefreshing(true);
     void fetchOverview();
   };
 
@@ -89,6 +111,30 @@ export default function ResellerOverviewPage() {
 
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">
+            <Card size="small" style={{ marginBottom: 16 }}>
+              <Row gutter={[16, 12]} justify="space-between" align="middle">
+                <Col>
+                  <Typography.Title level={3} style={{ margin: 0 }}>
+                    {t('pages.reseller.title')}
+                  </Typography.Title>
+                </Col>
+                <Col>
+                  <Space wrap>
+                    <Button
+                      type="primary"
+                      icon={<PlusOutlined />}
+                      onClick={() => navigate('/clients?new=1')}
+                    >
+                      {t('pages.clients.addClient')}
+                    </Button>
+                    <Button onClick={() => navigate('/clients')}>{t('clients')}</Button>
+                    <Button icon={<ReloadOutlined />} onClick={refreshData} loading={refreshing}>
+                      {t('refresh')}
+                    </Button>
+                  </Space>
+                </Col>
+              </Row>
+            </Card>
             <Spin spinning={!fetched} delay={200} description={t('loading')} size="large">
               {!fetched ? (
                 <div className="loading-spacer" />
@@ -189,21 +235,20 @@ export default function ResellerOverviewPage() {
                           </Col>
                           <Col xs={12} sm={12} md={8}>
                             <Statistic
-                              title={t('pages.reseller.quotaUsed', 'Quota Used')}
-                              value={overview.usageLimit > 0 ? `${usagePercent.toFixed(1)}%` : '-'}
-                              prefix={
-                                <DatabaseOutlined
-                                  style={{
-                                    color:
-                                      usagePercent > 90
-                                        ? 'var(--ant-color-error)'
-                                        : usagePercent > 70
-                                          ? 'var(--ant-color-warning)'
-                                          : 'var(--ant-color-info)',
-                                  }}
-                                />
+                              title={t('pages.reseller.quotaUsed')}
+                              value={
+                                overview.usageLimit > 0
+                                  ? `${usagePercent.toFixed(1)}%`
+                                  : t('pages.reseller.unlimited')
                               }
                             />
+                            {overview.usageLimit > 0 && (
+                              <Progress
+                                percent={usagePercent}
+                                showInfo={false}
+                                status={usagePercent >= 100 ? 'exception' : 'normal'}
+                              />
+                            )}
                           </Col>
                         </Row>
                       </Card>

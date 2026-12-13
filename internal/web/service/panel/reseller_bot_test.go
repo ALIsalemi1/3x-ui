@@ -123,16 +123,31 @@ func TestApproveOrder_Success(t *testing.T) {
 		t.Fatalf("create plan: %v", err)
 	}
 
-	order := &model.BotOrder{
-		OwnerId: reseller.Id,
-		PlanId:  plan.Id,
-		Status:  model.BotOrderPendingReview,
-	}
-	if err := db.Create(order).Error; err != nil {
-		t.Fatalf("create order: %v", err)
-	}
-
 	svc := &BotService{}
+	method := &model.BotPaymentMethod{
+		OwnerId: reseller.Id,
+		Type:    "card",
+		Label:   "Test payment",
+		Value:   "fixture only",
+		Enabled: true,
+	}
+	if err := svc.SavePaymentMethod(method); err != nil {
+		t.Fatal(err)
+	}
+	order, err := svc.CreatePurchaseOrder(reseller.Id, plan.Id, 4242, "buyer", 0, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SetOrderPaymentMethod(order.Id, method.Id); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SubmitProof(order.Id, "test receipt", "test-photo", "test-reference"); err != nil {
+		t.Fatal(err)
+	}
+	queue, err := svc.ListOrders(reseller.Id, model.BotOrderPendingReview)
+	if err != nil || len(queue) != 1 || queue[0].Id != order.Id || queue[0].PaymentMethodId != method.Id || queue[0].ProofTgFileId != "test-photo" {
+		t.Fatalf("purchase proof not in review queue: orders=%v, error=%v", queue, err)
+	}
 	updated, email, err := svc.ApproveOrder(order.Id, reseller.Id)
 	if err != nil {
 		t.Fatalf("ApproveOrder: %v", err)
@@ -176,7 +191,10 @@ func TestApproveOrder_Success(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Model(renewal).Update("status", model.BotOrderPendingReview).Error; err != nil {
+	if err := svc.SetOrderPaymentMethod(renewal.Id, method.Id); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SubmitProof(renewal.Id, "renewal receipt", "", "renewal-reference"); err != nil {
 		t.Fatal(err)
 	}
 	if _, renewedEmail, err := svc.ApproveOrder(renewal.Id, reseller.Id); err != nil || renewedEmail != email {
@@ -200,6 +218,56 @@ func TestApproveOrder_Success(t *testing.T) {
 	}
 	if sub.PlanId != larger.Id {
 		t.Fatalf("renewal did not adopt selected plan: %+v", sub)
+	}
+}
+
+func TestWalletTopupRequiresExternalPayment(t *testing.T) {
+	setupBotTestDB(t)
+	db := database.GetDB()
+	svc := &BotService{}
+	const ownerID, buyerID = 42, 4242
+	customer, err := svc.GetOrCreateCustomer(ownerID, buyerID, "buyer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.CreditWallet(ownerID, customer.Id, model.BotWalletTxTopup, 100, 0, "test balance"); err != nil {
+		t.Fatal(err)
+	}
+	order, err := svc.CreateTopupOrder(ownerID, buyerID, "buyer", 50, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := svc.PayOrderFromWallet(order.Id); err == nil {
+		t.Fatal("wallet was accepted for its own top-up")
+	}
+	reloaded, err := svc.GetOrder(ownerID, order.Id)
+	if err != nil || reloaded.Status != model.BotOrderPendingPayment {
+		t.Fatalf("top-up should still await payment: order=%v, error=%v", reloaded, err)
+	}
+	if err := db.First(customer, customer.Id).Error; err != nil || customer.WalletBalanceToman != 100 {
+		t.Fatalf("rejected payment changed the wallet balance: %d, error=%v", customer.WalletBalanceToman, err)
+	}
+	var entries int64
+	if err := db.Model(&model.BotWalletTransaction{}).Where("related_order_id = ?", order.Id).Count(&entries).Error; err != nil || entries != 0 {
+		t.Fatalf("rejected payment changed the wallet ledger: entries=%d, error=%v", entries, err)
+	}
+
+	method := &model.BotPaymentMethod{OwnerId: ownerID, Type: "card", Label: "Test card", Value: "fixture only", Enabled: true}
+	if err := svc.SavePaymentMethod(method); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SetOrderPaymentMethod(order.Id, method.Id); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SubmitProof(order.Id, "top-up receipt", "", "top-up-reference"); err != nil {
+		t.Fatal(err)
+	}
+	approved, _, err := svc.ApproveOrder(order.Id, ownerID)
+	if err != nil || approved.Status != model.BotOrderApproved {
+		t.Fatalf("externally funded top-up was not approved: order=%v, error=%v", approved, err)
+	}
+	if err := db.First(customer, customer.Id).Error; err != nil || customer.WalletBalanceToman != 150 {
+		t.Fatalf("approved top-up did not credit the wallet: %d, error=%v", customer.WalletBalanceToman, err)
 	}
 }
 

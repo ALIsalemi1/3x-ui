@@ -2,6 +2,7 @@ package panel
 
 import (
 	"errors"
+	"math"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -285,11 +286,20 @@ func (s *BotService) settleOrder(order *model.BotOrder) (string, error) {
 		if email == "" {
 			email = "bot-" + random.NumLower(10)
 		}
+		expiry := -(int64(plan.DurationDays) * msPerDay)
+		if plan.IsTrial {
+			// A trial expires even when the recipient never connects.
+			now := time.Now().UnixMilli()
+			if plan.DurationDays <= 0 || int64(plan.DurationDays) > (math.MaxInt64-now)/msPerDay {
+				return "", errors.New("invalid trial duration")
+			}
+			expiry = now + int64(plan.DurationDays)*msPerDay
+		}
 		client := model.Client{
 			Email:      email,
 			Enable:     true,
 			TotalGB:    int64(plan.TrafficGB * bytesPerGB),
-			ExpiryTime: -(int64(plan.DurationDays) * msPerDay),
+			ExpiryTime: expiry,
 			OwnerId:    order.OwnerId,
 		}
 		inboundSvc := &service.InboundService{}
@@ -340,6 +350,9 @@ func (s *BotService) PayOrderFromWallet(orderId int) (*model.BotOrder, string, e
 	}
 	if order.Status != model.BotOrderPendingPayment {
 		return nil, "", errors.New("order is not awaiting payment")
+	}
+	if order.Kind == model.BotOrderKindTopup {
+		return nil, "", errors.New("a wallet top-up requires an external payment method")
 	}
 	customer, err := s.GetOrCreateCustomer(order.OwnerId, order.BuyerTgId, order.BuyerUsername)
 	if err != nil {

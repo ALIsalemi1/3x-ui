@@ -66,7 +66,7 @@ jobs:
           go test ./internal/resellerbot ./internal/web/service/panel
           ./internal/web/controller ./internal/web/middleware ./internal/web/websocket
           ./internal/database ./internal/sub
-          -run 'Test(Plan|Shop|BotPresentation|Banner|Trial|AdminMessage|SubscriptionAssets|Bot(Reminder|Sales|Renewal)|SubscriptionReminder|LegacyBotSubscription|ApproveOrder_Success|Reseller(ClientOwnership|InboundDisplayRedaction|PageMetadataAccess)|InvalidateOnly)'
+          -run 'Test(Plan|Shop|BotPresentation|Banner|Trial|AdminMessage|SubscriptionAssets|Bot(Reminder|Sales|Renewal)|SubscriptionReminder|LegacyBotSubscription|ApproveOrder_Success|WalletTopup|CheckUser|Reseller(Password|ClientOwnership|InboundDisplayRedaction|PageMetadataAccess)|InvalidateOnly)'
           -count=1
 
       - name: Build 3X-UI

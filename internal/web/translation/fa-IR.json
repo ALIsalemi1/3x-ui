@@ -2500,15 +2500,15 @@
       "resellerMultiplierHint": "Use 1 for no extra charge. The effective rate is the highest attached inbound rate multiplied by this value."
     },
     "reseller": {
-      "title": "Reseller",
-      "sent": "Sent",
-      "received": "Received",
-      "remaining": "Remaining",
-      "unlimited": "Unlimited",
-      "totalUsage": "Total Usage",
-      "totalClients": "Total Clients",
-      "activeClients": "Active Clients",
-      "quotaUsed": "Quota Used"
+      "title": "نمای ادمین",
+      "sent": "ارسال",
+      "received": "دریافت",
+      "remaining": "سهمیهٔ باقی‌مانده",
+      "unlimited": "نامحدود",
+      "totalUsage": "مصرف کل",
+      "totalClients": "کل کلاینت‌ها",
+      "activeClients": "کلاینت‌های فعال",
+      "quotaUsed": "درصد مصرف سهمیه"
     },
     "telegramBot": {
       "tabSetup": "تنظیمات",

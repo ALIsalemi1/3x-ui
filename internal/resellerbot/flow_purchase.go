@@ -294,7 +294,7 @@ func (inst *botInstance) handleInvoicePayStart(chatID int64, orderIDStr, lang st
 	}
 	var rows [][]telego.InlineKeyboardButton
 	cfg, _ := botSvc.GetConfig(inst.ownerId)
-	if cfg != nil && cfg.WalletEnabled {
+	if cfg != nil && cfg.WalletEnabled && order.Kind != model.BotOrderKindTopup {
 		if customer, cErr := botSvc.GetOrCreateCustomer(inst.ownerId, order.BuyerTgId, order.BuyerUsername); cErr == nil &&
 			customer.WalletBalanceToman >= order.FinalAmountToman {
 			rows = append(rows, tu.InlineKeyboardRow(
@@ -328,7 +328,7 @@ func (inst *botInstance) handleChoosePaymentMethod(chatID int64, orderIDStr, met
 		return
 	}
 	method, err := botSvc.GetPaymentMethod(inst.ownerId, methodID)
-	if err != nil {
+	if err != nil || !method.Enabled {
 		inst.send(chatID, t(lang, "error"))
 		return
 	}
@@ -350,17 +350,13 @@ func (inst *botInstance) handlePayFromWallet(chatID int64, orderIDStr, lang stri
 	if err != nil {
 		return
 	}
-	order, email, err := botSvc.PayOrderFromWallet(orderID)
+	_, email, err := botSvc.PayOrderFromWallet(orderID)
 	if err != nil {
 		if err.Error() == "insufficient wallet balance" {
 			inst.send(chatID, t(lang, "insufficientBalance"))
 		} else {
 			inst.send(chatID, t(lang, "error")+" ("+err.Error()+")")
 		}
-		return
-	}
-	if order.Kind == model.BotOrderKindTopup {
-		inst.send(chatID, t(lang, "redeemSuccess", order.FinalAmountToman))
 		return
 	}
 	sub, err := botSvc.GetSubscriptionByEmail(inst.ownerId, email)

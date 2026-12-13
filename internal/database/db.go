@@ -3192,7 +3192,13 @@ func InitDB(dbPath string) error {
 	if err := initUser(); err != nil {
 		return err
 	}
-	return runSeeders(isUsersEmpty)
+	if err := runSeeders(isUsersEmpty); err != nil {
+		return err
+	}
+	if err := initResellerPasswords(dbPath); err != nil {
+		log.Printf("Reseller password migration deferred: %v", err)
+	}
+	return nil
 }
 
 func normalizeApiTokenCreatedAtSeconds() error {

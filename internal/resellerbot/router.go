@@ -124,6 +124,14 @@ func (inst *botInstance) handleCallback(_ *th.Context, query telego.CallbackQuer
 		return nil
 	}
 	lang := inst.customerLang(buyerID, buyerUsername)
+	// Opening a different screen should leave receipt entry. Selecting a
+	// payment method can start it again for the invoice the buyer chose.
+	switch parts[0] {
+	case "plans", "renewplan", "renewconfirm", "lang", "buy", "email", "inv", "disc", "pm", "pmwallet", "sub", "acct":
+		if state, ok := inst.states.get(chatID); ok && strings.HasPrefix(state, "awaiting_proof:") {
+			inst.states.clear(chatID)
+		}
+	}
 
 	switch parts[0] {
 	case "plans":

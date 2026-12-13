@@ -92,6 +92,7 @@ func TestTrialDeliveryAndRecovery(test *testing.T) {
 			}
 			inst := &botInstance{ownerId: owner.Id, bot: bot}
 			const buyerID int64 = 4242
+			claimedAt := time.Now().UnixMilli()
 			inst.handleTrial(buyerID, buyerID, "buyer", lang)
 			var client model.ClientRecord
 			if err := db.Where("owner_id = ?", owner.Id).First(&client).Error; err != nil {
@@ -99,6 +100,10 @@ func TestTrialDeliveryAndRecovery(test *testing.T) {
 			}
 			if client.TotalGB != 107374182 {
 				test.Fatalf("fractional trial quota = %d", client.TotalGB)
+			}
+			day := (24 * time.Hour).Milliseconds()
+			if expiry := client.ExpiryTime; expiry < claimedAt+day || expiry > time.Now().UnixMilli()+day {
+				test.Fatalf("trial expiry %d must be one day after claiming it", expiry)
 			}
 			subscription, err := botSvc.GetSubscriptionByEmail(owner.Id, client.Email)
 			if err != nil {
@@ -201,6 +206,19 @@ func TestTrialDeliveryAndRecovery(test *testing.T) {
 			var count int64
 			if err := db.Model(&model.ClientRecord{}).Where("owner_id = ?", owner.Id).Count(&count).Error; err != nil || count != 2 {
 				test.Fatalf("retry created another client: count=%d, error=%v", count, err)
+			}
+			if err := botSvc.CleanupExpiredTrials(time.UnixMilli(client.ExpiryTime)); err != nil {
+				test.Fatal(err)
+			}
+			if err := db.Model(&model.ClientRecord{}).Where("id = ?", client.Id).Count(&count).Error; err != nil || count != 0 {
+				test.Fatalf("expired trial client still present: count=%d, error=%v", count, err)
+			}
+			orders, err := botSvc.ListOrdersForBuyer(owner.Id, buyerID)
+			if err != nil || len(orders) != 1 || orders[0].Status != model.BotOrderApproved {
+				test.Fatalf("trial cleanup lost its order history: orders=%v, error=%v", orders, err)
+			}
+			if _, err := botSvc.ClaimTrial(owner.Id, buyerID, "buyer"); err == nil || err.Error() != "trial already used" {
+				test.Fatalf("trial cleanup changed eligibility: %v", err)
 			}
 		})
 	}

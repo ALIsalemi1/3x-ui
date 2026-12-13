@@ -1,8 +1,11 @@
 package panel
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -313,7 +316,7 @@ func TestResetResellerUsage_OnlyReEnablesLockedClientsLive(t *testing.T) {
 }
 
 // TestResellerPassword_StoredCreatedUpdatedAndRead covers the owner-visible
-// plaintext: it is saved on create, replaced only when a non-blank password is
+// copy: it is encrypted on create, replaced only when a non-blank password is
 // supplied on update, and read back by GetResellerPassword.
 func TestResellerPassword_StoredCreatedUpdatedAndRead(t *testing.T) {
 	setupBotTestDB(t)
@@ -349,6 +352,9 @@ func TestResellerPassword_StoredCreatedUpdatedAndRead(t *testing.T) {
 	if !crypto.CheckPasswordHash(reloaded.Password, "changedPass2") {
 		t.Fatalf("password hash does not verify against the updated password")
 	}
+	if reloaded.ResellerPassword != "" || reloaded.ResellerPasswordCipher == "" || reloaded.ResellerPasswordCipher == "changedPass2" {
+		t.Fatal("updated password must be stored as ciphertext only")
+	}
 }
 
 func TestGetResellerPassword_RejectsNonReseller(t *testing.T) {
@@ -359,6 +365,76 @@ func TestGetResellerPassword_RejectsNonReseller(t *testing.T) {
 	}
 	if _, err := (&ResellerService{}).GetResellerPassword(admin.Id); err == nil {
 		t.Fatalf("GetResellerPassword returned nil error for a non-reseller user, want error")
+	}
+}
+
+func TestResellerPasswordMigrationAndBackup(t *testing.T) {
+	t.Setenv("XUI_DB_TYPE", "sqlite")
+	t.Setenv("XUI_RESELLER_PASSWORD_KEY_FILE", "")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "live.db")
+	if err := database.InitDB(path); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.CloseDB() })
+
+	const password = "v1:legacy-password"
+	hash, err := crypto.HashPasswordAsBcrypt(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := model.User{Username: "legacy", Role: "reseller", Password: hash, ResellerPassword: password}
+	if err := database.GetDB().Create(&user).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := database.InitDB(path); err != nil {
+		t.Fatal(err)
+	}
+	var migrated model.User
+	if err := database.GetDB().First(&migrated, user.Id).Error; err != nil {
+		t.Fatal(err)
+	}
+	if migrated.ResellerPassword != "" || migrated.ResellerPasswordCipher == "" || migrated.Password != hash {
+		t.Fatal("migration must clear plaintext, store ciphertext, and preserve the login hash")
+	}
+
+	backup := filepath.Join(t.TempDir(), "restored.db")
+	if err := database.BackupSQLite(backup); err != nil {
+		t.Fatal(err)
+	}
+	image, err := os.ReadFile(backup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(image, []byte(password)) {
+		t.Fatal("SQLite backup still contains the original plaintext bytes")
+	}
+	if err := database.InitDB(backup); err != nil {
+		t.Fatal(err)
+	}
+	rs := &ResellerService{}
+	if _, err := rs.GetResellerPassword(user.Id); err == nil {
+		t.Fatal("restored database revealed the password without the original key")
+	}
+	if _, err := (&UserService{}).CheckUser(user.Username, password, ""); err != nil {
+		t.Fatalf("restored account could not sign in without the key: %v", err)
+	}
+	if _, err := rs.CreateReseller("new-reseller", "new-password", 0, "all", nil, 1); err == nil {
+		t.Fatal("panel silently generated a replacement key for encrypted data")
+	}
+
+	t.Setenv("XUI_RESELLER_PASSWORD_KEY_FILE", filepath.Join(dir, "reseller-password.key"))
+	if err := database.InitDB(backup); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := rs.GetResellerPassword(user.Id); err != nil || got != password {
+		t.Fatal("restored database and original key did not recover the password")
+	}
+	if err := database.GetDB().First(&migrated, user.Id).Error; err != nil {
+		t.Fatal(err)
+	}
+	if migrated.ResellerPassword != "" || migrated.ResellerPasswordCipher == "" {
+		t.Fatal("restoring and reopening the database changed encrypted storage")
 	}
 }
 

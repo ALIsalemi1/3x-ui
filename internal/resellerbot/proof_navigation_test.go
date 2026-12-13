@@ -18,14 +18,15 @@ import (
 
 func TestShopProofNavigationAndValidReceipts(test *testing.T) {
 	cases := []struct {
-		name, lang, text, caption string
-		photo, navigate, submit   bool
+		name, lang, text, caption, callback string
+		photo, navigate, submit             bool
 	}{
 		{name: "Persian menu", lang: langFA, text: t(langFA, "menuInvoices"), navigate: true},
 		{name: "English menu", lang: langEN, text: t(langEN, "menuInvoices"), navigate: true},
 		{name: "custom menu", lang: langFA, text: "Custom invoices", navigate: true},
 		{name: "stale translated menu", lang: langFA, text: t(langEN, "menuInvoices"), navigate: true},
 		{name: "cancel", lang: langFA, text: "/cancel", navigate: true},
+		{name: "view invoice button leaves receipt entry", lang: langFA, callback: "inv:view:", text: "An unrelated message", navigate: true},
 		{name: "unknown command", lang: langFA, text: "/help"},
 		{name: "unsupported message", lang: langFA},
 		{name: "text receipt", lang: langFA, text: "Transaction 123456", submit: true},
@@ -67,6 +68,16 @@ func TestShopProofNavigationAndValidReceipts(test *testing.T) {
 			}
 			inst := botInstance{ownerId: owner.Id, bot: bot, states: newChatStateStore()}
 			inst.states.set(buyer, "awaiting_proof:"+strconv.Itoa(order.Id))
+			if tc.callback != "" {
+				query := telego.CallbackQuery{
+					ID: "test-callback", From: telego.User{ID: buyer, Username: "buyer"},
+					Message: &telego.Message{Chat: telego.Chat{ID: buyer, Type: "private"}},
+					Data:    tc.callback + strconv.Itoa(order.Id),
+				}
+				if err := inst.handleCallback(nil, query); err != nil {
+					test.Fatal(err)
+				}
+			}
 			message := telego.Message{Chat: telego.Chat{ID: buyer}, From: &telego.User{ID: buyer, Username: "buyer"}, Text: tc.text, Caption: tc.caption}
 			if tc.photo {
 				message.Photo = []telego.PhotoSize{{FileID: "photo-small"}, {FileID: "photo-large"}}

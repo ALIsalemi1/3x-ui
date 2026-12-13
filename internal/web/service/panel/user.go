@@ -90,17 +90,6 @@ func (s *UserService) CheckUser(username string, password string, twoFactorCode 
 		return nil, errors.New("account disabled")
 	}
 
-	// Backfill the owner-visible plaintext for a reseller created before it was
-	// stored. Only from a real local-password login, never an LDAP bind.
-	if localPasswordOK && user.Role == "reseller" && user.ResellerPassword == "" && password != "" {
-		if uerr := db.Model(&model.User{}).Where("id = ?", user.Id).
-			Update("reseller_password", password).Error; uerr != nil {
-			logger.Warning("CheckUser: backfill reseller_password failed for", user.Id, ":", uerr)
-		} else {
-			user.ResellerPassword = password
-		}
-	}
-
 	twoFactorEnable, err := s.settingService.GetTwoFactorEnable()
 	if err != nil {
 		logger.Warning("check two factor err:", err)
@@ -116,6 +105,19 @@ func (s *UserService) CheckUser(username string, password string, twoFactorCode 
 
 		if !totp.VerifyWithSkew(twoFactorToken, twoFactorCode, time.Now()) {
 			return nil, errors.New("invalid 2fa code")
+		}
+	}
+
+	// Only backfill after local authentication and 2FA have both succeeded.
+	if localPasswordOK && user.Role == "reseller" && user.ResellerPassword == "" && user.ResellerPasswordCipher == "" && password != "" {
+		encrypted, err := database.EncryptResellerPassword(user.Password, password)
+		if err == nil {
+			err = db.Model(&model.User{}).
+				Where("id = ? AND role = ? AND password = ? AND COALESCE(reseller_password, '') = '' AND COALESCE(reseller_password_cipher, '') = ''", user.Id, "reseller", user.Password).
+				Update("reseller_password_cipher", encrypted).Error
+		}
+		if err != nil {
+			logger.Warning("CheckUser: could not store encrypted reseller password for", user.Id)
 		}
 	}
 

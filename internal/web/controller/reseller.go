@@ -136,6 +136,7 @@ func (a *ResellerController) getClients(c *gin.Context) {
 }
 
 func (a *ResellerController) getPassword(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)

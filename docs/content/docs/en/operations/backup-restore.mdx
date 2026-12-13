@@ -13,6 +13,13 @@ database. Back it up regularly so you can recover or migrate.
   PostgreSQL database if you use that backend).
 - **Certificates** — anything under `/root/cert/` (or wherever you store TLS
   certs).
+- **Reseller password key** — `reseller-password.key` beside the database by default
+  (`/etc/x-ui/reseller-password.key` on standard Linux installs). Use
+  `XUI_RESELLER_PASSWORD_KEY_FILE` for a custom path. Keep a separate protected
+  copy of this key. Database downloads and bot backups only contain the database.
+  When moving to another machine, restore the original key before starting the
+  panel. Without it, resellers can still sign in but the owner cannot reveal
+  passwords encrypted by that key. Use a user-private directory on Windows.
 
 ## Manual backup
 

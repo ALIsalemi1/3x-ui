@@ -83,15 +83,19 @@ func (s *ResellerService) CreateReseller(username, password string, usageLimit i
 	if err != nil {
 		return nil, err
 	}
+	encrypted, err := database.EncryptResellerPassword(hashed, password)
+	if err != nil {
+		return nil, err
+	}
 	user := &model.User{
-		Username:            username,
-		Password:            hashed,
-		ResellerPassword:    password,
-		Role:                "reseller",
-		UsageLimit:          usageLimit,
-		AllowedInboundsMode: allowedInboundsMode,
-		AllowedInboundIds:   allowedInboundIds,
-		Multiplier:          multiplier,
+		Username:               username,
+		Password:               hashed,
+		ResellerPasswordCipher: encrypted,
+		Role:                   "reseller",
+		UsageLimit:             usageLimit,
+		AllowedInboundsMode:    allowedInboundsMode,
+		AllowedInboundIds:      allowedInboundIds,
+		Multiplier:             multiplier,
 	}
 	if err := db.Create(user).Error; err != nil {
 		return nil, err
@@ -127,8 +131,13 @@ func (s *ResellerService) UpdateReseller(id int, username, password string, usag
 		if err != nil {
 			return err
 		}
+		encrypted, err := database.EncryptResellerPassword(hashed, password)
+		if err != nil {
+			return err
+		}
 		updates["password"] = hashed
-		updates["reseller_password"] = password
+		updates["reseller_password"] = ""
+		updates["reseller_password_cipher"] = encrypted
 	}
 	if err := db.Model(user).Updates(updates).Error; err != nil {
 		return err
@@ -248,9 +257,8 @@ func (s *ResellerService) clearQuotaLoginLock(id int) {
 	}
 }
 
-// GetResellerPassword returns the stored plaintext password so the panel owner
-// can view it; empty for a reseller that has neither been re-saved nor logged in
-// since the panel started keeping it.
+// GetResellerPassword decrypts the owner-visible copy. A hash-only account
+// has no copy until its password is set or its next successful local login.
 func (s *ResellerService) GetResellerPassword(id int) (string, error) {
 	user := &model.User{}
 	if err := database.GetDB().First(user, id).Error; err != nil {
@@ -259,7 +267,13 @@ func (s *ResellerService) GetResellerPassword(id int) (string, error) {
 	if user.Role != "reseller" {
 		return "", errors.New("user is not a reseller")
 	}
-	return user.ResellerPassword, nil
+	if user.ResellerPassword != "" {
+		return "", errors.New("reseller password migration has not completed")
+	}
+	if user.ResellerPasswordCipher == "" {
+		return "", nil
+	}
+	return database.DecryptResellerPassword(user.Password, user.ResellerPasswordCipher)
 }
 
 func (s *ResellerService) GetResellerById(id int) (*model.User, error) {
