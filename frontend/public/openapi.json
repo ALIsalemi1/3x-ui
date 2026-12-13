@@ -2481,7 +2481,7 @@
         "type": "object"
       },
       "ClientPageResponse": {
-        "description": "ClientPageResponse is the shape returned by ListPaged. `Total` is the\nrow count in the DB; `Filtered` is the count after Search/Filter/Protocol\nwere applied, before pagination. The page contains at most PageSize items.\nSummary is computed across the full DB row set so dashboard counters\non the clients page stay stable as the user paginates/filters.",
+        "description": "ClientPageResponse is the shape returned by ListPaged. `Total` is the\nrow count visible to the caller; `Filtered` is the count after Search/Filter/Protocol\nwere applied, before pagination. The page contains at most PageSize items.\nSummary is computed across all visible clients so dashboard counters\non the clients page stay stable as the user paginates/filters.",
         "properties": {
           "filtered": {
             "example": 47,
