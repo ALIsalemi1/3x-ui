@@ -4,6 +4,7 @@ import (
 	"context"
 	"html"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -40,6 +41,21 @@ func timeLeftLabel(expiryMs int64, lang string) string {
 	return t(lang, "hours", hours)
 }
 
+func subscriptionButtonLabel(sub model.BotSubscription, stats *panel.SubscriptionStats, lang string) string {
+	name := strings.TrimSpace(sub.ClientEmail)
+	if name == "" || strings.IndexFunc(name, func(r rune) bool { return r < ' ' || r > '~' }) >= 0 {
+		name = "Sub-" + strconv.Itoa(sub.Id)
+	}
+	if stats == nil {
+		return name
+	}
+	remaining := t(lang, "unlimited")
+	if stats.Total > 0 {
+		remaining = common.FormatTraffic(max(0, stats.Total-stats.Up-stats.Down))
+	}
+	return name + " | " + remaining + " / " + timeLeftLabel(stats.ExpiryTime, lang)
+}
+
 func (inst *botInstance) sendSubscriptionList(chatID, buyerTgID int64, buyerUsername, lang string) {
 	customer, err := botSvc.GetOrCreateCustomer(inst.ownerId, buyerTgID, buyerUsername)
 	if err != nil {
@@ -53,20 +69,15 @@ func (inst *botInstance) sendSubscriptionList(chatID, buyerTgID int64, buyerUser
 	}
 	var rows [][]telego.InlineKeyboardButton
 	for _, sub := range subs {
-		label := sub.ClientEmail
 		plan, _ := botSvc.SubscriptionPlan(sub)
 		stats, err := botSvc.GetSubscriptionStats(sub.ClientEmail)
-		if plan != nil && plan.IsTrial {
-			if err != nil || (stats.ExpiryTime > 0 && stats.ExpiryTime <= time.Now().UnixMilli()) {
-				continue
-			}
-			label = plan.Name
-		} else if err == nil {
-			remaining := t(lang, "unlimited")
-			if stats.Total > 0 {
-				remaining = common.FormatTraffic(max(0, stats.Total-stats.Up-stats.Down))
-			}
-			label = remaining + " / " + timeLeftLabel(stats.ExpiryTime, lang)
+		trial := plan != nil && plan.IsTrial
+		if trial && (err != nil || (stats.ExpiryTime > 0 && stats.ExpiryTime <= time.Now().UnixMilli())) {
+			continue
+		}
+		label := subscriptionButtonLabel(sub, stats, lang)
+		if trial {
+			label = "🆓 " + label
 		}
 		rows = append(rows, tu.InlineKeyboardRow(tu.InlineKeyboardButton(label).WithStyle("primary").WithCallbackData("sub:view:"+strconv.Itoa(sub.Id))))
 	}
