@@ -33,6 +33,7 @@ import AppSidebar from '@/layouts/AppSidebar';
 import { HttpUtil } from '@/utils';
 import { keys } from '@/api/queryKeys';
 import { QuotaAlert, quotaPolling, type ResellerQuota } from './QuotaAlert';
+import { formatQuotaBytes } from './formatQuotaBytes';
 
 interface ResellerOverview extends ResellerQuota {
   id: number;
@@ -40,14 +41,6 @@ interface ResellerOverview extends ResellerQuota {
   remaining: number;
   clientCount: number;
   enabledCount: number;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 }
 
 export default function ResellerOverviewPage() {
@@ -80,6 +73,7 @@ export default function ResellerOverviewPage() {
     return classes.join(' ');
   }, [isDark, isUltra]);
 
+  const formatBytes = (bytes: number) => formatQuotaBytes(bytes, overview?.role ?? '');
   const totalUsage = overview ? overview.usageUp + overview.usageDown : 0;
   const usagePercent =
     overview && overview.usageLimit > 0

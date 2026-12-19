@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { keys } from '@/api/queryKeys';
-import { HttpUtil, SizeFormatter } from '@/utils';
+import { HttpUtil } from '@/utils';
+import { formatQuotaBytes } from './formatQuotaBytes';
 
 export interface ResellerQuota {
   role: string;
@@ -57,7 +58,7 @@ export function QuotaAlert({
         ? t('pages.reseller.quotaLow')
         : t('pages.reseller.quotaWarning');
   const format = (bytes: number) =>
-    '\u2066' + SizeFormatter.sizeFormat(bytes).replace(/(?:\.00)? /, '\u00a0') + '\u2069';
+    '\u2066' + formatQuotaBytes(bytes, role).replace(' ', '\u00a0') + '\u2069';
   return (
     <Alert
       showIcon

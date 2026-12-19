@@ -3,10 +3,31 @@ import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
 import { keys } from '@/api/queryKeys';
 import { DashboardQuotaAlert, QuotaAlert } from '@/pages/reseller/QuotaAlert';
+import { formatQuotaBytes } from '@/pages/reseller/formatQuotaBytes';
 import { HttpUtil, Msg } from '@/utils';
 import { makeTestQueryClient, renderWithProviders } from './test-utils';
 
 const gb = 1024 ** 3;
+test('only reseller quota labels switch to TB at 1000 binary GB', () => {
+  expect(formatQuotaBytes(1024 ** 2, 'reseller')).toBe('1 MB');
+  expect(formatQuotaBytes(999 * gb, 'reseller')).toBe('999 GB');
+  expect(formatQuotaBytes(1000 * gb, 'reseller')).toBe('1 TB');
+  expect(formatQuotaBytes(1024 * gb, 'reseller')).toBe('1.024 TB');
+  expect(formatQuotaBytes(19000 * gb, 'admin')).toBe('18.55 TB');
+});
+
+test('shows a 19000 GB limit as 19 TB without changing the warning percentage', () => {
+  renderWithProviders(
+    <QuotaAlert
+      quota={{ role: 'reseller', usageLimit: 19000 * gb, usageUp: 720 * gb, usageDown: 16000 * gb }}
+    />,
+  );
+  const text = screen
+    .getByRole('alert')
+    .textContent?.replace(/[\u2066\u2069]/g, '')
+    .replaceAll('\u00a0', ' ');
+  expect(text).toContain('88% used · 2.28 TB of 19 TB remaining');
+});
 const quota = (used: number) => ({
   role: 'reseller',
   usageLimit: 100 * gb,
