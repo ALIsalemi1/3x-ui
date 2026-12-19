@@ -97,6 +97,13 @@
   "emptyBalancersDesc": "هیچ بالانسر اضافه نشده است.",
   "somethingWentWrong": "مشکلی پیش آمد",
   "subscription": {
+    "dailyUsage": "مصرف روزانه",
+    "weekRange": "۷ روز",
+    "monthRange": "۳۰ روز",
+    "periodTotal": "مجموع بازه",
+    "usageToday": "امروز",
+    "noUsage": "در این بازه مصرفی ثبت نشده است.",
+    "noDailyRecord": "بدون داده",
     "title": "اطلاعات سابسکریپشن",
     "status": "وضعیت",
     "downloaded": "دانلود",

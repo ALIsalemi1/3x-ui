@@ -441,6 +441,7 @@ func (a *SUBController) buildSubPageData(c *gin.Context) (PageData, bool) {
 	metadata := a.metadataForSubRequest(func() *SubService { return subReq }, subId, "")
 	page := subReq.BuildPageData(subId, hostHeader, traffic, lastOnline, subs, emails, subURL, subJsonURL, subClashURL, basePathStr, metadata.Title, metadata.SupportURL)
 	page.SubAnnounce = metadata.Announce
+	page.DailyUsage = service.SubscriptionDailyUsage(subReq.usageEmails, time.Now())
 	return page, true
 }
 
@@ -688,6 +689,7 @@ func (a *SUBController) subPageContext(page PageData) map[string]any {
 		"expire":        page.Expire,
 		"lastOnline":    page.LastOnline,
 		"downloadByte":  page.DownloadByte,
+		"dailyUsage":    page.DailyUsage,
 		"uploadByte":    page.UploadByte,
 		"totalByte":     page.TotalByte,
 		"subUrl":        page.SubUrl,

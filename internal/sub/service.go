@@ -66,6 +66,7 @@ type SubService struct {
 	// doesn't own its row (multi-inbound subscriptions). Filled in
 	// getInboundsBySubId; reset per request in PrepareForRequest.
 	statsByEmail map[string]xray.ClientTraffic
+	usageEmails  []string
 	// clientsByInbound caches clients resolved for this request keyed by
 	// inbound id then email, so the per-protocol link generators look a client
 	// up without re-parsing the inbound's settings JSON per link.
@@ -538,6 +539,7 @@ func (s *SubService) getSubs(subId string) ([]string, []string, int64, xray.Clie
 	}
 	slices.Sort(uniqueEmails)
 	traffic, lastOnline := s.AggregateTrafficByEmails(uniqueEmails)
+	s.usageEmails = uniqueEmails
 	traffic.Enable = hasEnabledClient
 
 	if mode, remark := s.resolveInfoNodeRemark(subId, uniqueEmails, traffic, len(result) > 0); mode != infoNodeNone {
@@ -3091,6 +3093,7 @@ func searchHost(headers any) string {
 // PageData is a view model for subpage.html
 // PageData contains data for rendering the subscription information page.
 type PageData struct {
+	DailyUsage    []model.DailyUsage
 	Host          string
 	BasePath      string
 	SId           string

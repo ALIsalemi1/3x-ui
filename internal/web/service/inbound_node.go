@@ -1452,7 +1452,9 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 		if err != nil {
 			return false, err
 		}
+		var usage dailyDeltas
 		for i, traffic := range nodeTrafficDeltas {
+			usage.add(statByEmail[traffic.Email].Id, traffic.Up, traffic.Down)
 			extraUp, extraDown := traffic.Up-raw[i].Up, traffic.Down-raw[i].Down
 			if extraUp == 0 && extraDown == 0 {
 				continue
@@ -1464,6 +1466,7 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 				return false, err
 			}
 		}
+		usage.record(tx, time.UnixMilli(now))
 		if err := s.updateResellerUsage(tx, deltas); err != nil {
 			return false, err
 		}

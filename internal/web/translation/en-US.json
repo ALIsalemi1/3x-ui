@@ -97,6 +97,13 @@
   "emptyBalancersDesc": "No added balancers.",
   "somethingWentWrong": "Something went wrong",
   "subscription": {
+    "dailyUsage": "Daily usage",
+    "weekRange": "7 days",
+    "monthRange": "30 days",
+    "periodTotal": "Period total",
+    "usageToday": "Today",
+    "noUsage": "No usage recorded for this period.",
+    "noDailyRecord": "No data",
     "title": "Subscription info",
     "status": "Status",
     "downloaded": "Downloaded",

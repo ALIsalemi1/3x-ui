@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 interface SubPageData {
+  dailyUsage?: { day: string; up: number; down: number }[] | null;
   sId?: string;
   enabled?: boolean;
   download?: string;

@@ -381,6 +381,7 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 
 	// check client ips from log file every day
 	_, _ = s.cron.AddJob("@daily", job.NewClearLogsJob())
+	_, _ = s.cron.AddFunc("@daily", service.PruneDailyUsage)
 	_, _ = s.cron.AddJob(cadenceXrayLogPrune, job.NewPruneXrayLogsJob())
 	_, _ = s.cron.AddJob("@hourly", job.NewWarpIpJob())
 
@@ -539,6 +540,7 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 	if err != nil {
 		return err
 	}
+	service.SetUsageLocation(loc)
 	service.StartTrafficWriter()
 
 	// SkipIfStillRunning stops a slow job (e.g. the 5s traffic poll on a large

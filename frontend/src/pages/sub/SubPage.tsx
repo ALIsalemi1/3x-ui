@@ -18,6 +18,7 @@ import { useTheme } from '@/hooks/useTheme';
 import SubAppsTab from './SubAppsTab';
 import SubHeader from './SubHeader';
 import SubHero from './SubHero';
+import SubDailyUsage from './SubDailyUsage';
 import SubLinksTab from './SubLinksTab';
 import SubQrButton from './SubQrButton';
 import { buildSubApps, daysUntil, detectPlatform, resolveSubStatus } from './subPageModel';
@@ -202,6 +203,13 @@ export default function SubPage() {
                 ) : null
               }
             />
+            {subData.dailyUsage?.length ? (
+              <SubDailyUsage
+                days={subData.dailyUsage}
+                lang={lang}
+                datepicker={heroData.datepicker}
+              />
+            ) : null}
             {tabs.length > 0 && <Tabs className="sub-tabs" tabBarGutter={24} items={tabs} />}
             {(updateHours > 0 || subSupportUrl) && (
               <footer className="sub-footer">
