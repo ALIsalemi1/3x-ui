@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import {
@@ -30,14 +31,12 @@ import { useTheme } from '@/hooks/useTheme';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import AppSidebar from '@/layouts/AppSidebar';
 import { HttpUtil } from '@/utils';
+import { keys } from '@/api/queryKeys';
+import { QuotaAlert, quotaPolling, type ResellerQuota } from './QuotaAlert';
 
-interface ResellerOverview {
+interface ResellerOverview extends ResellerQuota {
   id: number;
   username: string;
-  role: string;
-  usageLimit: number;
-  usageUp: number;
-  usageDown: number;
   remaining: number;
   clientCount: number;
   enabledCount: number;
@@ -56,10 +55,23 @@ export default function ResellerOverviewPage() {
   const navigate = useNavigate();
   const { isDark, isUltra, antdThemeConfig } = useTheme();
   const { isMobile } = useMediaQuery();
-  const [overview, setOverview] = useState<ResellerOverview | null>(null);
-  const [fetched, setFetched] = useState(false);
-  const [fetchError, setFetchError] = useState('');
-  const [refreshing, setRefreshing] = useState(false);
+  const {
+    data: overview,
+    isPending,
+    isFetching,
+    refetch,
+  } = useQuery({
+    ...quotaPolling,
+    queryKey: keys.user.overview(),
+    queryFn: async () => {
+      const resp = await HttpUtil.get<ResellerOverview>('/panel/api/user/overview', undefined, {
+        silent: true,
+      });
+      if (!resp?.success || !resp.obj) throw new Error('Failed to load overview');
+      return resp.obj;
+    },
+  });
+  const refreshData = () => void refetch();
 
   const pageClass = useMemo(() => {
     const classes = ['reseller-page'];
@@ -67,36 +79,6 @@ export default function ResellerOverviewPage() {
     if (isUltra) classes.push('is-ultra');
     return classes.join(' ');
   }, [isDark, isUltra]);
-
-  const fetchOverview = useCallback(
-    () =>
-      HttpUtil.get<ResellerOverview>('/panel/api/user/overview')
-        .then((resp) => {
-          if (resp.success && resp.obj) {
-            setOverview(resp.obj);
-            setFetchError('');
-          } else {
-            setFetchError(t('somethingWentWrong'));
-          }
-        })
-        .catch(() => {
-          setFetchError(t('somethingWentWrong'));
-        })
-        .finally(() => {
-          setFetched(true);
-          setRefreshing(false);
-        }),
-    [t],
-  );
-
-  const refreshData = () => {
-    setRefreshing(true);
-    void fetchOverview();
-  };
-
-  useEffect(() => {
-    fetchOverview();
-  }, [fetchOverview]);
 
   const totalUsage = overview ? overview.usageUp + overview.usageDown : 0;
   const usagePercent =
@@ -128,21 +110,24 @@ export default function ResellerOverviewPage() {
                       {t('pages.clients.addClient')}
                     </Button>
                     <Button onClick={() => navigate('/clients')}>{t('clients')}</Button>
-                    <Button icon={<ReloadOutlined />} onClick={refreshData} loading={refreshing}>
+                    <Button
+                      icon={<ReloadOutlined />}
+                      onClick={refreshData}
+                      loading={isFetching && !isPending}
+                    >
                       {t('refresh')}
                     </Button>
                   </Space>
                 </Col>
               </Row>
             </Card>
-            <Spin spinning={!fetched} delay={200} description={t('loading')} size="large">
-              {!fetched ? (
+            <Spin spinning={isPending} delay={200} description={t('loading')} size="large">
+              {isPending ? (
                 <div className="loading-spacer" />
-              ) : fetchError ? (
+              ) : !overview ? (
                 <Result
                   status="error"
                   title={t('somethingWentWrong')}
-                  subTitle={fetchError}
                   extra={
                     <Button type="primary" onClick={refreshData}>
                       {t('refresh')}
@@ -150,7 +135,8 @@ export default function ResellerOverviewPage() {
                   }
                 />
               ) : (
-                overview && (
+                <>
+                  <QuotaAlert quota={overview} />
                   <Row gutter={[isMobile ? 8 : 16, isMobile ? 8 : 12]}>
                     <Col span={24}>
                       <Card size="small" hoverable className="summary-card">
@@ -254,7 +240,7 @@ export default function ResellerOverviewPage() {
                       </Card>
                     </Col>
                   </Row>
-                )
+                </>
               )}
             </Spin>
           </Layout.Content>

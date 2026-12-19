@@ -19,7 +19,8 @@ import {
 } from '@/models/status';
 import { useTheme } from '@/hooks/useTheme';
 import { useStatusQuery } from '@/api/queries/useStatusQuery';
-import { usePanelAdmin } from '@/api/queries/usePanelAdmin';
+import { usePanelRole } from '@/api/queries/usePanelAdmin';
+import { DashboardQuotaAlert } from '@/pages/reseller/QuotaAlert';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import AppSidebar from '@/layouts/AppSidebar';
 import { LazyMount } from '@/components/utility';
@@ -59,7 +60,8 @@ export default function IndexPage() {
     latestVersion: '',
     updateAvailable: false,
   });
-  const isAdmin = usePanelAdmin();
+  const role = usePanelRole();
+  const isAdmin = role === 'admin';
 
   const basePath = window.X_UI_BASE_PATH || '';
 
@@ -174,6 +176,7 @@ export default function IndexPage() {
 
         <Layout className="content-shell">
           <Layout.Content className="content-area">
+            {role === 'reseller' && <DashboardQuotaAlert />}
             <Spin
               spinning={loading || !fetched}
               delay={200}

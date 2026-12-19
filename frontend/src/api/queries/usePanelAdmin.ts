@@ -13,11 +13,15 @@ async function fetchPanelRole(): Promise<string> {
   return response.obj.role;
 }
 
-export function usePanelAdmin(): boolean {
+export function usePanelRole(): string | undefined {
   const role = useQuery({
     queryKey: keys.user.role(),
     queryFn: fetchPanelRole,
     staleTime: Infinity,
   });
-  return role.isSuccess && role.data === 'admin';
+  return role.isSuccess ? role.data : undefined;
+}
+
+export function usePanelAdmin(): boolean {
+  return usePanelRole() === 'admin';
 }

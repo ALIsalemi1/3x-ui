@@ -2515,7 +2515,14 @@
       "totalUsage": "مصرف کل",
       "totalClients": "کل کلاینت‌ها",
       "activeClients": "کلاینت‌های فعال",
-      "quotaUsed": "درصد مصرف سهمیه"
+      "quotaUsed": "درصد مصرف سهمیه",
+      "quotaWarning": "حجم نمایندگی رو به اتمام است",
+      "quotaLow": "حجم کمی برای نمایندگی باقی مانده است",
+      "quotaCritical": "خطر قطع سرویس مشتریان به‌دلیل کمبود حجم",
+      "quotaEmpty": "حجم نمایندگی تمام شده است",
+      "quotaDetails": "{percent}٪ مصرف شده · باقی‌مانده {remaining} از {limit}",
+      "quotaContact": "برای شارژ مجدد با مدیر پنل تماس بگیرید.",
+      "quotaLink": "مشاهدهٔ سهمیه"
     },
     "telegramBot": {
       "tabSetup": "تنظیمات",

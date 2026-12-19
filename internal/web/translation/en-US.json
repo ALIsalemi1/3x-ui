@@ -2515,7 +2515,14 @@
       "totalUsage": "Total Usage",
       "totalClients": "Total Clients",
       "activeClients": "Active Clients",
-      "quotaUsed": "Quota Used"
+      "quotaUsed": "Quota Used",
+      "quotaWarning": "Your reseller quota is running low",
+      "quotaLow": "Very little reseller traffic remains",
+      "quotaCritical": "Top up your reseller quota now to avoid interrupting client service",
+      "quotaEmpty": "Your reseller quota is exhausted",
+      "quotaDetails": "{percent}% used · {remaining} of {limit} remaining",
+      "quotaContact": "Contact the panel owner to top up.",
+      "quotaLink": "View quota"
     },
     "telegramBot": {
       "tabSetup": "Setup",
