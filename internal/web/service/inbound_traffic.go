@@ -27,15 +27,6 @@ import (
 const depletedClientsClause = "reset = 0 and reset_day = 0 and reset_weekday = 0 and ((total > 0 and up + down >= total) or (expiry_time > 0 and expiry_time <= ?))"
 
 func (s *InboundService) AddTraffic(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) (needRestart bool, clientsDisabled bool, err error) {
-	ownedTraffics := make([]*xray.ClientTraffic, 0, len(clientTraffics))
-	for _, traffic := range clientTraffics {
-		if traffic != nil {
-			copy := *traffic
-			ownedTraffics = append(ownedTraffics, &copy)
-		}
-	}
-	clientTraffics = ownedTraffics
-
 	var disabledNodeIDs []int
 	var remotePlans []trafficInboundUpdatePlan
 	var renewed []string
@@ -64,14 +55,7 @@ func (s *InboundService) addTrafficLocked(inboundTraffics []*xray.Traffic, clien
 		if err := s.addInboundTraffic(tx, inboundTraffics); err != nil {
 			return err
 		}
-		resellerDeltas, err := s.applyTrafficMultipliers(tx, clientTraffics)
-		if err != nil {
-			return err
-		}
-		if err := s.addClientTraffic(tx, clientTraffics); err != nil {
-			return err
-		}
-		return s.updateResellerUsage(tx, resellerDeltas)
+		return s.addClientTraffic(tx, clientTraffics)
 	}); err != nil {
 		return false, false, nil, nil, nil, err
 	}
@@ -207,6 +191,7 @@ func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTr
 	// deadlock. An atomic "SET up = up + ?" never holds a row lock across a
 	// subsequent lock acquisition, so concurrent writers cannot deadlock.
 	var usage dailyDeltas
+	billable := make([]*xray.ClientTraffic, 0, len(dbClientTraffics))
 	for _, ct := range dbClientTraffics {
 		t, ok := trafficByEmail[ct.Email]
 		if !ok || (t.Up == 0 && t.Down == 0) {
@@ -224,6 +209,7 @@ func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTr
 			return fmt.Errorf("update traffic for %s: %w", ct.Email, err)
 		}
 		usage.add(ct.Id, t.Up, t.Down)
+		billable = append(billable, t)
 	}
 	usage.record(tx, time.UnixMilli(now))
 
@@ -241,7 +227,7 @@ func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTr
 		}
 	}
 
-	return nil
+	return s.billResellerTraffic(tx, billable)
 }
 
 func canonicalizeClientTraffic(tx *gorm.DB, traffics []*xray.ClientTraffic) ([]*xray.ClientTraffic, error) {
@@ -268,11 +254,12 @@ func canonicalizeClientTraffic(tx *gorm.DB, traffics []*xray.ClientTraffic) ([]*
 			copy.Email = email
 			copy.TuicUUID = ""
 			copy.TuicInboundId = 0
-			byEmail[email] = &copy
-			continue
+			copy.Up, copy.Down = 0, 0
+			current = &copy
+			byEmail[email] = current
 		}
-		current.Up += traffic.Up
-		current.Down += traffic.Down
+		current.Up = addScaledTraffic(current.Up, max(0, traffic.Up))
+		current.Down = addScaledTraffic(current.Down, max(0, traffic.Down))
 		current.Enable = current.Enable || traffic.Enable
 	}
 	result := make([]*xray.ClientTraffic, 0, len(byEmail))
@@ -1342,8 +1329,9 @@ type ownerTraffic struct {
 	Down    int64
 }
 
-// Apply the highest attached inbound rate times the owner's rate once per delta.
-func (s *InboundService) applyTrafficMultipliers(tx *gorm.DB, traffics []*xray.ClientTraffic) (map[int]*ownerTraffic, error) {
+// billResellerTraffic charges the reseller for new usage in the same transaction
+// as the raw client counters. Never scale the client or daily usage deltas.
+func (s *InboundService) billResellerTraffic(tx *gorm.DB, traffics []*xray.ClientTraffic) error {
 	type clientRate struct {
 		Email       string
 		OwnerID     int
@@ -1363,11 +1351,11 @@ func (s *InboundService) applyTrafficMultipliers(tx *gorm.DB, traffics []*xray.C
 			Select("c.email, c.owner_id, COALESCE(MAX(m.rate), 1) AS inbound_rate, COALESCE(u.multiplier, 1) AS owner_rate").
 			Joins("LEFT JOIN client_inbounds ci ON ci.client_id = c.id").
 			Joins("LEFT JOIN inbound_multipliers m ON m.inbound_id = ci.inbound_id").
-			Joins("LEFT JOIN users u ON u.id = c.owner_id AND u.role = ?", "reseller").
+			Joins("JOIN users u ON u.id = c.owner_id AND u.role = ?", "reseller").
 			Where("LOWER(c.email) IN ?", batch).
 			Group("c.email, c.owner_id, u.multiplier").Scan(&rows).Error
 		if err != nil {
-			return nil, fmt.Errorf("load traffic multipliers: %w", err)
+			return fmt.Errorf("load traffic multipliers: %w", err)
 		}
 		for _, row := range rows {
 			rates[strings.ToLower(row.Email)] = row
@@ -1379,23 +1367,18 @@ func (s *InboundService) applyTrafficMultipliers(tx *gorm.DB, traffics []*xray.C
 			continue
 		}
 		row, found := rates[strings.ToLower(traffic.Email)]
-		if !found {
+		if !found || row.OwnerID <= 0 {
 			continue
 		}
 		rate := math.Max(1, row.InboundRate) * math.Max(1, row.OwnerRate)
-		traffic.Up = scaleTraffic(traffic.Up, rate)
-		traffic.Down = scaleTraffic(traffic.Down, rate)
-		if row.OwnerID <= 0 {
-			continue
-		}
 		if deltas[row.OwnerID] == nil {
 			deltas[row.OwnerID] = &ownerTraffic{OwnerId: row.OwnerID}
 		}
 		delta := deltas[row.OwnerID]
-		delta.Up = addScaledTraffic(delta.Up, traffic.Up)
-		delta.Down = addScaledTraffic(delta.Down, traffic.Down)
+		delta.Up = addScaledTraffic(delta.Up, scaleTraffic(traffic.Up, rate))
+		delta.Down = addScaledTraffic(delta.Down, scaleTraffic(traffic.Down, rate))
 	}
-	return deltas, nil
+	return s.updateResellerUsage(tx, deltas)
 }
 
 func scaleTraffic(value int64, rate float64) int64 {

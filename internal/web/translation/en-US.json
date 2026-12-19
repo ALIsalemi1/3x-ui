@@ -2488,11 +2488,11 @@
       "deleteReseller": "Delete Reseller",
       "deleteClientsToo": "Also delete all clients of this reseller",
       "resellerMultiplier": "Reseller Multiplier",
-      "resellerMultiplierTip": "Multiplied by the highest attached inbound rate (1 = unchanged)",
+      "resellerMultiplierTip": "This rate multiplies the highest inbound rate per client and affects only the reseller quota.",
       "noClients": "No clients"
     },
     "multiply": {
-      "trafficMultiplier": "Traffic Multiplier",
+      "trafficMultiplier": "Inbound Rate for Resellers",
       "inbound": "Inbound",
       "rate": "Rate",
       "selectInbound": "Select inbound",
@@ -2502,17 +2502,17 @@
       "avgRate": "Avg Rate",
       "editMultiplier": "Edit Multiplier",
       "resellerMultiplier": "Reseller Multiplier",
-      "resellerMultiplierDesc": "Multiplied by the highest attached inbound rate",
+      "resellerMultiplierDesc": "Client usage stays unscaled.",
       "editResellerMultiplier": "Edit Reseller Multiplier",
-      "resellerMultiplierHint": "Use 1 for no extra charge. The effective rate is the highest attached inbound rate multiplied by this value."
+      "resellerMultiplierHint": "Reseller usage is each client's actual traffic multiplied by their highest attached inbound rate and this value. Use 1 for no additional markup."
     },
     "reseller": {
       "title": "Reseller",
-      "sent": "Sent",
-      "received": "Received",
+      "sent": "Billed Upload",
+      "received": "Billed Download",
       "remaining": "Remaining",
       "unlimited": "Unlimited",
-      "totalUsage": "Total Usage",
+      "totalUsage": "Total Billed Usage",
       "totalClients": "Total Clients",
       "activeClients": "Active Clients",
       "quotaUsed": "Quota Used",

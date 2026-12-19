@@ -1444,30 +1444,12 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 	}
 
 	if len(nodeTrafficDeltas) > 0 {
-		raw := make([]xray.ClientTraffic, len(nodeTrafficDeltas))
-		for i, traffic := range nodeTrafficDeltas {
-			raw[i] = *traffic
-		}
-		deltas, err := s.applyTrafficMultipliers(tx, nodeTrafficDeltas)
-		if err != nil {
-			return false, err
-		}
 		var usage dailyDeltas
-		for i, traffic := range nodeTrafficDeltas {
+		for _, traffic := range nodeTrafficDeltas {
 			usage.add(statByEmail[traffic.Email].Id, traffic.Up, traffic.Down)
-			extraUp, extraDown := traffic.Up-raw[i].Up, traffic.Down-raw[i].Down
-			if extraUp == 0 && extraDown == 0 {
-				continue
-			}
-			if err := tx.Model(&xray.ClientTraffic{}).Where("email = ?", traffic.Email).Updates(map[string]any{
-				"up":   gorm.Expr(database.ClampedAddExpr("up"), extraUp),
-				"down": gorm.Expr(database.ClampedAddExpr("down"), extraDown),
-			}).Error; err != nil {
-				return false, err
-			}
 		}
 		usage.record(tx, time.UnixMilli(now))
-		if err := s.updateResellerUsage(tx, deltas); err != nil {
+		if err := s.billResellerTraffic(tx, nodeTrafficDeltas); err != nil {
 			return false, err
 		}
 	}
