@@ -1,6 +1,7 @@
 package resellerbot
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -96,23 +97,40 @@ func (r radarRow) quality(lang string) string {
 	default:
 		return "⚪ " + t(lang, "radarUnknown")
 	}
-	var passed, total float64
-	for _, pair := range r.Minutes[max(0, len(r.Minutes)-60):] {
-		if len(pair) == 2 && pair[0] >= 0 && pair[1] >= pair[0] {
-			passed += float64(pair[0])
-			total += float64(pair[1])
-		}
-	}
-	if total > 0 {
-		status += fmt.Sprintf(" · %.2f%%", 100*passed/total)
+	if pct, ok := r.uptime(); ok {
+		status += fmt.Sprintf(" · %.2f%%", pct)
 	}
 	return status
 }
 
-func (r radarReport) message(lang string, now time.Time) string {
+func radarCounts(pair []int) (float64, float64) {
+	if len(pair) != 2 || pair[0] < 0 || pair[1] < pair[0] {
+		return 0, 0
+	}
+	return float64(pair[0]), float64(pair[1])
+}
+
+func (r radarRow) uptime() (float64, bool) {
+	var passed, total float64
+	for _, pair := range r.Minutes[max(0, len(r.Minutes)-60):] {
+		p, n := radarCounts(pair)
+		passed += p
+		total += n
+	}
+	if total == 0 {
+		return 0, false
+	}
+	return 100 * passed / total, true
+}
+
+func (r radarReport) clock() string {
+	return time.Unix(r.TS, 0).In(time.FixedZone("Tehran", 3*3600+1800)).Format("15:04")
+}
+
+func (r radarReport) messages(lang string, now time.Time) (string, string) {
 	checked := time.Unix(r.TS, 0)
 	if age := now.Sub(checked); age > 155*time.Second || age < -30*time.Second {
-		return t(lang, "radarUnavailable")
+		return t(lang, "radarUnavailable"), ""
 	}
 	var lines strings.Builder
 	country := ""
@@ -135,14 +153,27 @@ func (r radarReport) message(lang string, now time.Time) string {
 		fmt.Fprintf(&lines, "\n%s%s · %s", t(lang, route.label), route.number, row.quality(lang))
 	}
 	if active+disabled == 0 {
-		return t(lang, "radarUnavailable")
+		return t(lang, "radarUnavailable"), ""
 	}
-	clock := checked.In(time.FixedZone("Tehran", 3*3600+1800)).Format("15:04")
-	return "<b>" + t(lang, "menuQuality") + "</b>\n" + t(lang, "radarChecked", clock) + "\n" + t(lang, "radarSummary", online, active-online, disabled, len(radarRoutes)-active-disabled) + lines.String() + "\n\n" + t(lang, "radarLegend")
+	head := "<b>" + t(lang, "menuQuality") + "</b>\n" + t(lang, "radarChecked", r.clock()) + "\n" + t(lang, "radarSummary", online, active-online, disabled, len(radarRoutes)-active-disabled)
+	legend := "\n\n" + t(lang, "radarLegend")
+	return head + lines.String() + legend, head + legend
 }
 
 func (inst *botInstance) sendQuality(chatID int64, lang string) {
 	report := shopRadar.get(radarClient, radarURL+"status.json")
 	link := tu.InlineKeyboardButton(t(lang, "radarLink")).WithURL(radarURL)
-	inst.send(chatID, report.message(lang, time.Now()), tu.InlineKeyboard(tu.InlineKeyboardRow(link)))
+	markup := tu.InlineKeyboard(tu.InlineKeyboardRow(link))
+	text, caption := report.messages(lang, time.Now())
+	if caption != "" {
+		if data := report.card(lang); len(data) > 0 {
+			params, _ := bannerPhotoParams(chatID, "radar.png", data, caption, markup)
+			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			defer cancel()
+			if _, err := inst.bot.SendPhoto(ctx, params); err == nil {
+				return
+			}
+		}
+	}
+	inst.send(chatID, text, markup)
 }

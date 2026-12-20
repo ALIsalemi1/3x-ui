@@ -1,7 +1,10 @@
 package resellerbot
 
 import (
+	"bytes"
 	"fmt"
+	"image/color"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -72,6 +75,55 @@ func TestQualityUnavailable(tst *testing.T) {
 		server.Close()
 		if report.message(langEN, time.Now()) != t(langEN, "radarUnavailable") {
 			tst.Fatal("unexpected live status")
+		}
+	}
+}
+
+func (r radarReport) message(lang string, now time.Time) string {
+	text, _ := r.messages(lang, now)
+	return text
+}
+
+func TestRadarImage(tst *testing.T) {
+	now := time.Now()
+	report := radarReport{TS: now.Unix(), Rows: map[string]radarRow{
+		"151": {State: "ok", Minutes: [][]int{nil, {1, 1}, {0, 1}, {1, 1}, {0, 1}, {0, 1}}},
+		"121": {State: "fail"},
+		"136": {State: "disabled"},
+		"125": {State: "ok"},
+	}}
+	for _, lang := range []string{langFA, langEN} {
+		_, caption := report.messages(lang, now)
+		if caption == "" || len([]rune(caption)) > 1024 {
+			tst.Fatal(caption)
+		}
+		if _, stale := report.messages(lang, now.Add(3*time.Minute)); stale != "" {
+			tst.Fatal("stale image")
+		}
+		data := report.renderCard(lang)
+		img, err := png.Decode(bytes.NewReader(data))
+		if err != nil {
+			tst.Fatal(err)
+		}
+		if img.Bounds().Dx() != 1080 || img.Bounds().Dy() != 1540 {
+			tst.Fatal(img.Bounds())
+		}
+		check := func(x, y int, want color.RGBA) {
+			if got := color.RGBAModel.Convert(img.At(x, y)); got != want {
+				tst.Errorf("%s (%d,%d) = %v, want %v", lang, x, y, got, want)
+			}
+		}
+		dot, bars := 71, 888
+		if lang == langFA {
+			dot, bars = 1009, 192
+		}
+		check(dot, 400, radarGreen)
+		check(dot, 472, radarRed)
+		check(dot+9, 944, radarGray)
+		check(dot, 1016, radarEmpty)
+		check(dot, 1272, radarGreen)
+		for i, want := range []color.RGBA{radarRed, radarGold, radarGreen, radarEmpty} {
+			check(bars+130-9*i, 400, want)
 		}
 	}
 }
