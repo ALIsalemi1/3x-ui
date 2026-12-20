@@ -37,7 +37,7 @@ func validateBotPresentation(p *model.BotPresentation) error {
 			return errors.New(link.name + " URL must use https")
 		}
 	}
-	valid := map[string]bool{"buy": true, "trial": true, "invoices": true, "subs": true, "account": true, "support": true, "tutorial": true}
+	valid := map[string]bool{"buy": true, "trial": true, "invoices": true, "subs": true, "account": true, "quality": true, "support": true, "tutorial": true}
 	for key, style := range p.ButtonStyles {
 		validKey := valid[key] || key == "lang:fa" || key == "lang:en" || key == "plans:header" || key == "plans:back"
 		if id, ok := strings.CutPrefix(key, "plan:"); ok {

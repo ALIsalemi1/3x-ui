@@ -25,7 +25,16 @@ export const emptyPresentation: BotPresentation = {
   plansImage: '',
 };
 
-const actions = ['buy', 'trial', 'invoices', 'subs', 'account', 'support', 'tutorial'] as const;
+const actions = [
+  'buy',
+  'trial',
+  'invoices',
+  'subs',
+  'account',
+  'quality',
+  'support',
+  'tutorial',
+] as const;
 const fallbackLabels = {
   en: {
     buy: '🛍 Buy new subscription',
@@ -33,6 +42,7 @@ const fallbackLabels = {
     invoices: '📄 My invoices',
     subs: '💎 My subscriptions',
     account: '👤 My account',
+    quality: '📡 Service quality',
     support: '📞 Support',
     tutorial: '📱 Connection guide',
   },
@@ -42,6 +52,7 @@ const fallbackLabels = {
     invoices: '📄 فاکتورهای من',
     subs: '💎 اشتراک‌های من',
     account: '👤 حساب کاربری',
+    quality: '📡 کیفیت سرویس‌ها',
     support: '📞 پشتیبانی',
     tutorial: '📱 آموزش اتصال',
   },
@@ -178,8 +189,13 @@ export default function BotAppearanceEditor({
     (action === 'tutorial' && p.hideTutorial);
   const rows =
     p.menuLayout === 'compact'
-      ? [['buy', 'subs'], ['trial', 'invoices'], ['account'], ['support', 'tutorial']]
-      : [['buy'], ['trial'], ['invoices', 'subs'], ['account'], ['support', 'tutorial']];
+      ? [
+          ['buy', 'subs'],
+          ['trial', 'invoices'],
+          ['account', 'quality'],
+          ['support', 'tutorial'],
+        ]
+      : [['buy'], ['trial'], ['invoices', 'subs'], ['account', 'quality'], ['support', 'tutorial']];
   const textField = (
     key: 'brandName' | 'announcement' | 'supportURL' | 'tutorialURL',
     limit: number,

@@ -10,7 +10,7 @@ import (
 	tu "github.com/mymmrac/telego/telegoutil"
 )
 
-var menuKeys = map[string]string{"buy": "menuBuyNew", "trial": "menuTrial", "invoices": "menuInvoices", "subs": "menuSubs", "account": "menuAccount", "support": "menuSupport", "tutorial": "menuTutorial"}
+var menuKeys = map[string]string{"buy": "menuBuyNew", "trial": "menuTrial", "invoices": "menuInvoices", "subs": "menuSubs", "account": "menuAccount", "quality": "menuQuality", "support": "menuSupport", "tutorial": "menuTutorial"}
 
 func menuHidden(action string, cfg *model.BotConfig) bool {
 	if cfg == nil {
@@ -30,9 +30,9 @@ func shopMenuLabel(lang, action string, cfg *model.BotConfig) string {
 }
 
 func shopMenuKeyboard(lang string, cfg *model.BotConfig) *telego.ReplyKeyboardMarkup {
-	rows := [][]string{{"buy"}, {"trial"}, {"invoices", "subs"}, {"account"}, {"support", "tutorial"}}
+	rows := [][]string{{"buy"}, {"trial"}, {"invoices", "subs"}, {"account", "quality"}, {"support", "tutorial"}}
 	if cfg != nil && cfg.Presentation.MenuLayout == "compact" {
-		rows = [][]string{{"buy", "subs"}, {"trial", "invoices"}, {"account"}, {"support", "tutorial"}}
+		rows = [][]string{{"buy", "subs"}, {"trial", "invoices"}, {"account", "quality"}, {"support", "tutorial"}}
 	}
 	kb := &telego.ReplyKeyboardMarkup{ResizeKeyboard: true, IsPersistent: true}
 	for _, row := range rows {
@@ -68,7 +68,7 @@ func shopButtonStyle(action string, cfg *model.BotConfig) string {
 }
 
 func shopMenuAction(lang, text string, cfg *model.BotConfig) string {
-	for _, action := range []string{"buy", "trial", "invoices", "subs", "account", "support", "tutorial"} {
+	for _, action := range []string{"buy", "trial", "invoices", "subs", "account", "quality", "support", "tutorial"} {
 		if !menuHidden(action, cfg) && text == shopMenuLabel(lang, action, cfg) {
 			return action
 		}

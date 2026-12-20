@@ -92,6 +92,8 @@ func menuAction(lang, text string) string {
 		return "invoices"
 	case t(lang, "menuSubs"):
 		return "subs"
+	case t(lang, "menuQuality"):
+		return "quality"
 	case t(lang, "menuAccount"):
 		return "account"
 	case t(lang, "menuSupport"):
@@ -113,6 +115,8 @@ func (inst *botInstance) handleMenuText(message telego.Message, lang string) boo
 		inst.sendInvoiceList(message.Chat.ID, message.From.ID, message.From.Username, lang)
 	case "subs":
 		inst.sendSubscriptionList(message.Chat.ID, message.From.ID, message.From.Username, lang)
+	case "quality":
+		inst.sendQuality(message.Chat.ID, lang)
 	case "account":
 		inst.sendAccountCard(message.Chat.ID, message.From.ID, message.From.Username, lang)
 	case "support":
