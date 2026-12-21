@@ -1,3 +1,10 @@
+import IndexPage from '@/pages/index/IndexPage';
+import { keys } from '@/api/queryKeys';
+import { makeTestQueryClient } from './test-utils';
+vi.mock('@/layouts/AppSidebar', () => ({ default: () => null }));
+vi.mock('@/pages/reseller/QuotaAlert', () => ({
+  DashboardQuotaAlert: () => <div data-testid="quota" />,
+}));
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { test, expect, vi } from 'vitest';
 import NetworkMonitor from '@/pages/index/NetworkMonitor';
@@ -13,7 +20,7 @@ function radar(age = 0) {
 }
 test('monitor opens inline and shows all routes and carriers', async () => {
   vi.mocked(HttpUtil.get).mockResolvedValueOnce(radar());
-  const { container } = renderWithProviders(<NetworkMonitor expanded={false} />);
+  const { container } = renderWithProviders(<NetworkMonitor />);
   expect(container.querySelector('.radar-routes')).toBeNull();
   fireEvent.click(container.querySelector('button')!);
   expect(await screen.findByText('123 ms')).toBeTruthy();
@@ -25,7 +32,19 @@ test('monitor opens inline and shows all routes and carriers', async () => {
 });
 test('stale measurements do not show as live', async () => {
   vi.mocked(HttpUtil.get).mockResolvedValueOnce(radar(300));
-  const { container } = renderWithProviders(<NetworkMonitor expanded />);
+  const { container } = renderWithProviders(<NetworkMonitor pinned />);
   await waitFor(() => expect(container.querySelectorAll('.radar-unknown')).toHaveLength(12));
+  expect(container.querySelector('.radar-head button')).toBeNull();
   expect(screen.queryByText('123 ms')).toBeNull();
+});
+
+test('resellers get a pinned radar and quota alert without server polling', async () => {
+  const client = makeTestQueryClient();
+  client.setQueryData(keys.user.role(), 'reseller');
+  vi.mocked(HttpUtil.get).mockResolvedValueOnce(radar());
+  const { container } = renderWithProviders(<IndexPage />, { queryClient: client });
+  expect(await screen.findByText('123 ms')).toBeTruthy();
+  expect(screen.getByTestId('quota')).toBeTruthy();
+  expect(container.querySelector('.ov-page, .radar-head button')).toBeNull();
+  expect(client.getQueryState(keys.server.status())).toBeUndefined();
 });

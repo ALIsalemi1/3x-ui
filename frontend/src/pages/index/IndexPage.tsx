@@ -19,7 +19,7 @@ import {
 } from '@/models/status';
 import { useTheme } from '@/hooks/useTheme';
 import { useStatusQuery } from '@/api/queries/useStatusQuery';
-import { usePanelRole } from '@/api/queries/usePanelAdmin';
+import { usePanelRoleQuery } from '@/api/queries/usePanelAdmin';
 import { DashboardQuotaAlert } from '@/pages/reseller/QuotaAlert';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import AppSidebar from '@/layouts/AppSidebar';
@@ -45,15 +45,55 @@ import NetworkMonitor from './NetworkMonitor';
 import './IndexPage.css';
 
 export default function IndexPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { isDark, isUltra, antdThemeConfig } = useTheme();
-  const { status, fetched, fetchError, refresh } = useStatusQuery();
-  const { isMobile } = useMediaQuery();
+  const role = usePanelRoleQuery();
   const [messageApi, messageContextHolder] = message.useMessage();
   useEffect(() => {
     setMessageInstance(messageApi);
   }, [messageApi]);
 
+  const pageClass = `index-page ${isDark ? 'is-dark' : ''} ${isUltra ? 'is-ultra' : ''}`.trim();
+  return (
+    <ConfigProvider theme={antdThemeConfig}>
+      {messageContextHolder}
+      <Layout className={pageClass}>
+        <AppSidebar />
+
+        <Layout className="content-shell">
+          <Layout.Content className="content-area">
+            {role.isPending ? (
+              <Spin delay={200} />
+            ) : role.isError ? (
+              <Result
+                status="error"
+                title={t('somethingWentWrong')}
+                extra={<Button onClick={() => void role.refetch()}>{t('refresh')}</Button>}
+              />
+            ) : role.data === 'reseller' ? (
+              <>
+                <DashboardQuotaAlert />
+                <NetworkMonitor pinned />
+              </>
+            ) : role.data === 'admin' ? (
+              <>
+                <NetworkMonitor />
+                <ServerOverview messageApi={messageApi} />
+              </>
+            ) : (
+              <Result status="403" />
+            )}
+          </Layout.Content>
+        </Layout>
+      </Layout>
+    </ConfigProvider>
+  );
+}
+
+function ServerOverview({ messageApi }: { messageApi: ReturnType<typeof message.useMessage>[0] }) {
+  const { t, i18n } = useTranslation();
+  const { status, fetched, fetchError, refresh } = useStatusQuery();
+  const { isMobile } = useMediaQuery();
   const [accessLogEnable, setAccessLogEnable] = useState(false);
   const [devChannelEnable, setDevChannelEnable] = useState(false);
   const [panelUpdateInfo, setPanelUpdateInfo] = useState<PanelUpdateInfo>({
@@ -61,8 +101,6 @@ export default function IndexPage() {
     latestVersion: '',
     updateAvailable: false,
   });
-  const role = usePanelRole();
-  const isAdmin = role === 'admin';
 
   const basePath = window.X_UI_BASE_PATH || '';
 
@@ -145,7 +183,6 @@ export default function IndexPage() {
     FileManager.downloadTextFile(configText, 'config.json');
   }
 
-  const pageClass = `index-page ${isDark ? 'is-dark' : ''} ${isUltra ? 'is-ultra' : ''}`.trim();
   const totalDisk = status.disk.total;
   const freeDisk = Math.max(0, totalDisk - status.disk.current);
 
@@ -170,247 +207,234 @@ export default function IndexPage() {
   }, [status, t]);
 
   return (
-    <ConfigProvider theme={antdThemeConfig}>
-      {messageContextHolder}
-      <Layout className={pageClass}>
-        <AppSidebar />
-
-        <Layout className="content-shell">
-          <Layout.Content className="content-area">
-            {role === 'reseller' && <DashboardQuotaAlert />}
-            {(role === 'reseller' || isAdmin) && <NetworkMonitor key={role} expanded={!isAdmin} />}
-            <Spin
-              spinning={loading || !fetched}
-              delay={200}
-              description={loading ? loadingTip : t('loading')}
-              size="large"
-            >
-              {!fetched ? (
-                <div className="loading-spacer" />
-              ) : fetchError ? (
-                <Result
-                  status="error"
-                  title={t('somethingWentWrong')}
-                  subTitle={fetchError}
-                  extra={
-                    <Button type="primary" onClick={refresh}>
-                      {t('refresh')}
-                    </Button>
-                  }
-                />
-              ) : (
-                <div className="ov-page">
-                  <header className="ov-intro" dir={i18n.dir()}>
-                    <div>
-                      <div className="ov-eyebrow">
-                        <span />
-                        {t('atelier.console')}
-                      </div>
-                      <h1>{t('atelier.overview')}</h1>
-                      <p>{t('atelier.overviewDescription')}</p>
-                    </div>
-                    <div className="ov-intro-meta">
-                      <span className="ov-intro-emblem" aria-hidden="true">
-                        <DashboardOutlined />
-                      </span>
-                      <span>
-                        {t('atelier.telemetry')}
-                        <strong>
-                          3X-UI <bdi>{displayVersion}</bdi>
-                        </strong>
-                      </span>
-                    </div>
-                  </header>
-                  {isAdmin && (
-                    <OverviewActionBar
-                      status={status}
-                      isMobile={isMobile}
-                      accessLogEnable={accessLogEnable}
-                      panelVersion={displayVersion}
-                      latestVersion={panelUpdateInfo.latestVersion}
-                      updateAvailable={panelUpdateInfo.updateAvailable}
-                      onStopXray={stopXray}
-                      onRestartXray={restartXray}
-                      onOpenLogs={() => setLogsOpen(true)}
-                      onOpenXrayLogs={() => setXrayLogsOpen(true)}
-                      onOpenAmneziaWGLogs={() => setAmneziawgLogsOpen(true)}
-                      onOpenConfig={openConfig}
-                      onOpenBackup={() => setBackupOpen(true)}
-                      onOpenSystemHistory={() => setSysHistoryOpen(true)}
-                      onOpenXrayMetrics={() => setXrayMetricsOpen(true)}
-                      onOpenPanelUpdate={() => setPanelUpdateOpen(true)}
-                      onOpenVersionSwitch={() => setVersionOpen(true)}
-                    />
-                  )}
-
-                  {health && (
-                    <div className="ov-health" style={{ color: health.color }}>
-                      <span className="ov-health-mark" />
-                      {health.text}
-                    </div>
-                  )}
-
-                  <hr className="ov-rule" />
-
-                  <div className="ov-vitals">
-                    <VitalTile
-                      icon={<DashboardOutlined />}
-                      label={t('pages.index.cpu')}
-                      percent={status.cpu.percent}
-                      statusColor={status.cpu.color}
-                      detail={`${CPUFormatter.cpuCoreFormat(status.cpuCores)} / ${status.logicalPro}T · ${CPUFormatter.cpuSpeedFormat(status.cpuSpeedMhz)}`}
-                      footLeft={`${t('pages.index.avg')} ${mean(history.series.cpu).toFixed(0)}%`}
-                      footRight={`${t('pages.index.peak')} ${peak(history.series.cpu).toFixed(0)}%`}
-                      data={history.series.cpu}
-                      isMobile={isMobile}
-                    />
-                    <VitalTile
-                      icon={<DatabaseOutlined />}
-                      label={t('pages.index.memory')}
-                      percent={status.mem.percent}
-                      statusColor={status.mem.color}
-                      detail={`${SizeFormatter.sizeFormat(status.mem.current)} / ${SizeFormatter.sizeFormat(status.mem.total)}`}
-                      footLeft={`${t('pages.index.avg')} ${mean(history.series.mem).toFixed(0)}%`}
-                      footRight={`${t('pages.index.peak')} ${peak(history.series.mem).toFixed(0)}%`}
-                      data={history.series.mem}
-                      isMobile={isMobile}
-                    />
-                    <VitalTile
-                      icon={<SwapOutlined />}
-                      label={t('pages.index.swap')}
-                      percent={status.swap.percent}
-                      statusColor={status.swap.color}
-                      detail={`${SizeFormatter.sizeFormat(status.swap.current)} / ${SizeFormatter.sizeFormat(status.swap.total)}`}
-                      footLeft={`${t('pages.index.avg')} ${mean(history.series.swap).toFixed(1)}%`}
-                      footRight={`${t('pages.index.peak')} ${peak(history.series.swap).toFixed(0)}%`}
-                      data={history.series.swap}
-                      isMobile={isMobile}
-                    />
-                    <VitalTile
-                      icon={<HddOutlined />}
-                      label={t('pages.index.storage')}
-                      percent={status.disk.percent}
-                      statusColor={status.disk.color}
-                      detail={`${SizeFormatter.sizeFormat(status.disk.current)} / ${SizeFormatter.sizeFormat(totalDisk)}`}
-                      footLeft={`${t('pages.index.free')} ${SizeFormatter.sizeFormat(freeDisk)}`}
-                      footRight={`${t('pages.index.avg')} ${mean(history.series.diskUsage).toFixed(1)}%`}
-                      data={history.series.diskUsage}
-                      isMobile={isMobile}
-                    />
-                  </div>
-
-                  <div className="ov-mid">
-                    <ThroughputCard
-                      status={status}
-                      up={history.series.netUp}
-                      down={history.series.netDown}
-                      labels={history.labels}
-                      isMobile={isMobile}
-                    />
-                    <ConnectionsCard
-                      status={status}
-                      tcp={history.series.tcpCount}
-                      udp={history.series.udpCount}
-                      labels={history.labels}
-                      isMobile={isMobile}
-                    />
-                  </div>
-
-                  <SystemStrip
-                    status={status}
-                    showIp={showIp}
-                    onToggleIp={() => setShowIp((v) => !v)}
-                    isAdmin={isAdmin}
-                  />
+    <>
+      <Spin
+        spinning={loading || !fetched}
+        delay={200}
+        description={loading ? loadingTip : t('loading')}
+        size="large"
+      >
+        {!fetched ? (
+          <div className="loading-spacer" />
+        ) : fetchError ? (
+          <Result
+            status="error"
+            title={t('somethingWentWrong')}
+            subTitle={fetchError}
+            extra={
+              <Button type="primary" onClick={refresh}>
+                {t('refresh')}
+              </Button>
+            }
+          />
+        ) : (
+          <div className="ov-page">
+            <header className="ov-intro" dir={i18n.dir()}>
+              <div>
+                <div className="ov-eyebrow">
+                  <span />
+                  {t('atelier.console')}
                 </div>
-              )}
-            </Spin>
-          </Layout.Content>
-        </Layout>
-
-        <LazyMount when={panelUpdateOpen}>
-          <PanelUpdateModal
-            open={panelUpdateOpen}
-            info={panelUpdateInfo}
-            devChannelEnable={devChannelEnable}
-            onChannelChange={handleChannelChange}
-            onClose={() => setPanelUpdateOpen(false)}
-            onBusy={setBusy}
-          />
-        </LazyMount>
-        <LazyMount when={logsOpen}>
-          <LogModal open={logsOpen} onClose={() => setLogsOpen(false)} />
-        </LazyMount>
-        <LazyMount when={backupOpen}>
-          <BackupModal
-            open={backupOpen}
-            basePath={basePath}
-            onClose={() => setBackupOpen(false)}
-            onBusy={setBusy}
-          />
-        </LazyMount>
-        <LazyMount when={sysHistoryOpen}>
-          <SystemHistoryModal
-            open={sysHistoryOpen}
-            status={status}
-            onClose={() => setSysHistoryOpen(false)}
-          />
-        </LazyMount>
-        <LazyMount when={xrayMetricsOpen}>
-          <XrayMetricsModal open={xrayMetricsOpen} onClose={() => setXrayMetricsOpen(false)} />
-        </LazyMount>
-        <LazyMount when={xrayLogsOpen}>
-          <XrayLogModal open={xrayLogsOpen} onClose={() => setXrayLogsOpen(false)} />
-        </LazyMount>
-        <LazyMount when={amneziawgLogsOpen}>
-          <AmneziaWGLogModal open={amneziawgLogsOpen} onClose={() => setAmneziawgLogsOpen(false)} />
-        </LazyMount>
-        <LazyMount when={versionOpen}>
-          <VersionModal
-            open={versionOpen}
-            status={status}
-            onClose={() => setVersionOpen(false)}
-            onBusy={setBusy}
-          />
-        </LazyMount>
-
-        <LazyMount when={configTextOpen}>
-          <Modal
-            open={configTextOpen}
-            title={t('pages.index.config')}
-            width={isMobile ? '100%' : 900}
-            style={isMobile ? { top: 20, maxWidth: 'calc(100vw - 16px)' } : { top: 20 }}
-            onCancel={() => setConfigTextOpen(false)}
-            footer={[
-              <Button
-                key="download"
-                onClick={downloadConfig}
-                size={isMobile ? 'small' : 'middle'}
-                icon={<CloudDownloadOutlined />}
-              >
-                {isMobile ? 'Download' : 'config.json'}
-              </Button>,
-              <Button
-                key="copy"
-                type="primary"
-                onClick={copyConfig}
-                size={isMobile ? 'small' : 'middle'}
-                icon={<CopyOutlined />}
-              >
-                Copy
-              </Button>,
-            ]}
-          >
-            <JsonEditor
-              value={configText}
-              onChange={setConfigText}
-              minHeight={isMobile ? '300px' : 'calc(100vh - 220px)'}
-              maxHeight={isMobile ? '70vh' : 'calc(100vh - 220px)'}
-              readOnly
+                <h1>{t('atelier.overview')}</h1>
+                <p>{t('atelier.overviewDescription')}</p>
+              </div>
+              <div className="ov-intro-meta">
+                <span className="ov-intro-emblem" aria-hidden="true">
+                  <DashboardOutlined />
+                </span>
+                <span>
+                  {t('atelier.telemetry')}
+                  <strong>
+                    3X-UI <bdi>{displayVersion}</bdi>
+                  </strong>
+                </span>
+              </div>
+            </header>
+            <OverviewActionBar
+              status={status}
+              isMobile={isMobile}
+              accessLogEnable={accessLogEnable}
+              panelVersion={displayVersion}
+              latestVersion={panelUpdateInfo.latestVersion}
+              updateAvailable={panelUpdateInfo.updateAvailable}
+              onStopXray={stopXray}
+              onRestartXray={restartXray}
+              onOpenLogs={() => setLogsOpen(true)}
+              onOpenXrayLogs={() => setXrayLogsOpen(true)}
+              onOpenAmneziaWGLogs={() => setAmneziawgLogsOpen(true)}
+              onOpenConfig={openConfig}
+              onOpenBackup={() => setBackupOpen(true)}
+              onOpenSystemHistory={() => setSysHistoryOpen(true)}
+              onOpenXrayMetrics={() => setXrayMetricsOpen(true)}
+              onOpenPanelUpdate={() => setPanelUpdateOpen(true)}
+              onOpenVersionSwitch={() => setVersionOpen(true)}
             />
-          </Modal>
-        </LazyMount>
-      </Layout>
-    </ConfigProvider>
+
+            {health && (
+              <div className="ov-health" style={{ color: health.color }}>
+                <span className="ov-health-mark" />
+                {health.text}
+              </div>
+            )}
+
+            <hr className="ov-rule" />
+
+            <div className="ov-vitals">
+              <VitalTile
+                icon={<DashboardOutlined />}
+                label={t('pages.index.cpu')}
+                percent={status.cpu.percent}
+                statusColor={status.cpu.color}
+                detail={`${CPUFormatter.cpuCoreFormat(status.cpuCores)} / ${status.logicalPro}T · ${CPUFormatter.cpuSpeedFormat(status.cpuSpeedMhz)}`}
+                footLeft={`${t('pages.index.avg')} ${mean(history.series.cpu).toFixed(0)}%`}
+                footRight={`${t('pages.index.peak')} ${peak(history.series.cpu).toFixed(0)}%`}
+                data={history.series.cpu}
+                isMobile={isMobile}
+              />
+              <VitalTile
+                icon={<DatabaseOutlined />}
+                label={t('pages.index.memory')}
+                percent={status.mem.percent}
+                statusColor={status.mem.color}
+                detail={`${SizeFormatter.sizeFormat(status.mem.current)} / ${SizeFormatter.sizeFormat(status.mem.total)}`}
+                footLeft={`${t('pages.index.avg')} ${mean(history.series.mem).toFixed(0)}%`}
+                footRight={`${t('pages.index.peak')} ${peak(history.series.mem).toFixed(0)}%`}
+                data={history.series.mem}
+                isMobile={isMobile}
+              />
+              <VitalTile
+                icon={<SwapOutlined />}
+                label={t('pages.index.swap')}
+                percent={status.swap.percent}
+                statusColor={status.swap.color}
+                detail={`${SizeFormatter.sizeFormat(status.swap.current)} / ${SizeFormatter.sizeFormat(status.swap.total)}`}
+                footLeft={`${t('pages.index.avg')} ${mean(history.series.swap).toFixed(1)}%`}
+                footRight={`${t('pages.index.peak')} ${peak(history.series.swap).toFixed(0)}%`}
+                data={history.series.swap}
+                isMobile={isMobile}
+              />
+              <VitalTile
+                icon={<HddOutlined />}
+                label={t('pages.index.storage')}
+                percent={status.disk.percent}
+                statusColor={status.disk.color}
+                detail={`${SizeFormatter.sizeFormat(status.disk.current)} / ${SizeFormatter.sizeFormat(totalDisk)}`}
+                footLeft={`${t('pages.index.free')} ${SizeFormatter.sizeFormat(freeDisk)}`}
+                footRight={`${t('pages.index.avg')} ${mean(history.series.diskUsage).toFixed(1)}%`}
+                data={history.series.diskUsage}
+                isMobile={isMobile}
+              />
+            </div>
+
+            <div className="ov-mid">
+              <ThroughputCard
+                status={status}
+                up={history.series.netUp}
+                down={history.series.netDown}
+                labels={history.labels}
+                isMobile={isMobile}
+              />
+              <ConnectionsCard
+                status={status}
+                tcp={history.series.tcpCount}
+                udp={history.series.udpCount}
+                labels={history.labels}
+                isMobile={isMobile}
+              />
+            </div>
+
+            <SystemStrip
+              status={status}
+              showIp={showIp}
+              onToggleIp={() => setShowIp((v) => !v)}
+              isAdmin
+            />
+          </div>
+        )}
+      </Spin>
+
+      <LazyMount when={panelUpdateOpen}>
+        <PanelUpdateModal
+          open={panelUpdateOpen}
+          info={panelUpdateInfo}
+          devChannelEnable={devChannelEnable}
+          onChannelChange={handleChannelChange}
+          onClose={() => setPanelUpdateOpen(false)}
+          onBusy={setBusy}
+        />
+      </LazyMount>
+      <LazyMount when={logsOpen}>
+        <LogModal open={logsOpen} onClose={() => setLogsOpen(false)} />
+      </LazyMount>
+      <LazyMount when={backupOpen}>
+        <BackupModal
+          open={backupOpen}
+          basePath={basePath}
+          onClose={() => setBackupOpen(false)}
+          onBusy={setBusy}
+        />
+      </LazyMount>
+      <LazyMount when={sysHistoryOpen}>
+        <SystemHistoryModal
+          open={sysHistoryOpen}
+          status={status}
+          onClose={() => setSysHistoryOpen(false)}
+        />
+      </LazyMount>
+      <LazyMount when={xrayMetricsOpen}>
+        <XrayMetricsModal open={xrayMetricsOpen} onClose={() => setXrayMetricsOpen(false)} />
+      </LazyMount>
+      <LazyMount when={xrayLogsOpen}>
+        <XrayLogModal open={xrayLogsOpen} onClose={() => setXrayLogsOpen(false)} />
+      </LazyMount>
+      <LazyMount when={amneziawgLogsOpen}>
+        <AmneziaWGLogModal open={amneziawgLogsOpen} onClose={() => setAmneziawgLogsOpen(false)} />
+      </LazyMount>
+      <LazyMount when={versionOpen}>
+        <VersionModal
+          open={versionOpen}
+          status={status}
+          onClose={() => setVersionOpen(false)}
+          onBusy={setBusy}
+        />
+      </LazyMount>
+
+      <LazyMount when={configTextOpen}>
+        <Modal
+          open={configTextOpen}
+          title={t('pages.index.config')}
+          width={isMobile ? '100%' : 900}
+          style={isMobile ? { top: 20, maxWidth: 'calc(100vw - 16px)' } : { top: 20 }}
+          onCancel={() => setConfigTextOpen(false)}
+          footer={[
+            <Button
+              key="download"
+              onClick={downloadConfig}
+              size={isMobile ? 'small' : 'middle'}
+              icon={<CloudDownloadOutlined />}
+            >
+              {isMobile ? 'Download' : 'config.json'}
+            </Button>,
+            <Button
+              key="copy"
+              type="primary"
+              onClick={copyConfig}
+              size={isMobile ? 'small' : 'middle'}
+              icon={<CopyOutlined />}
+            >
+              Copy
+            </Button>,
+          ]}
+        >
+          <JsonEditor
+            value={configText}
+            onChange={setConfigText}
+            minHeight={isMobile ? '300px' : 'calc(100vh - 220px)'}
+            maxHeight={isMobile ? '70vh' : 'calc(100vh - 220px)'}
+            readOnly
+          />
+        </Modal>
+      </LazyMount>
+    </>
   );
 }

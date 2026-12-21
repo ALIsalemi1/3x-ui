@@ -86,9 +86,10 @@ function uptime(row?: Route) {
   }
   return total ? (100 * ok) / total : null;
 }
-export default function NetworkMonitor({ expanded }: { expanded: boolean }) {
+export default function NetworkMonitor({ pinned = false }: { pinned?: boolean }) {
   const { t, i18n } = useTranslation();
-  const [open, setOpen] = useState(expanded);
+  const [expanded, setOpen] = useState(false);
+  const open = pinned || expanded;
   const [now, setNow] = useState(() => Date.now() / 1000);
   const { data, isError, isPending, isFetching, dataUpdatedAt, errorUpdatedAt } = useQuery({
     queryKey: keys.user.monitor(),
@@ -140,22 +141,32 @@ export default function NetworkMonitor({ expanded }: { expanded: boolean }) {
       hourCycle: 'h23',
     });
   const healthy = valid && active.length > 0 && active.every((r) => r?.state === 'ok');
+  const title = (
+    <>
+      <span className="ov-tile-icon">
+        <RadarChartOutlined />
+      </span>
+      {t('networkRadar.title')}
+    </>
+  );
   return (
     <section className="radar-panel" dir={i18n.dir()} aria-label={t('networkRadar.title')}>
       <div className="radar-head ov-bar">
-        <button
-          aria-expanded={open}
-          onClick={() => {
-            setNow(Date.now() / 1000);
-            setOpen(!open);
-          }}
-        >
-          <span className="ov-tile-icon">
-            <RadarChartOutlined />
-          </span>
-          {t('networkRadar.title')}
-          {open ? <UpOutlined /> : <DownOutlined />}
-        </button>
+        {pinned ? (
+          <h1 className="radar-title">{title}</h1>
+        ) : (
+          <button
+            className="radar-title"
+            aria-expanded={open}
+            onClick={() => {
+              setNow(Date.now() / 1000);
+              setOpen(!open);
+            }}
+          >
+            {title}
+            {open ? <UpOutlined /> : <DownOutlined />}
+          </button>
+        )}
         {open && valid && (
           <span className={healthy ? 'radar-healthy' : 'radar-attention'}>
             {t(healthy ? 'networkRadar.healthy' : 'networkRadar.attention')}

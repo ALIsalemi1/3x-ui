@@ -15,7 +15,7 @@
 }
 .radar-head,
 .radar-head > div,
-.radar-head button,
+.radar-head .radar-title,
 .radar-label,
 .radar-summary > div,
 .radar-cell > div,
@@ -41,7 +41,10 @@
   padding: 0;
   font: inherit;
 }
-.radar-head > button {
+.radar-head > .radar-title {
+  margin: 0;
+  color: inherit;
+  line-height: 1.5;
   font-size: 15px;
   font-weight: 600;
 }
@@ -238,7 +241,7 @@
   .radar-summary bdi {
     font-size: 17px;
   }
-  .radar-head > button {
+  .radar-head > .radar-title {
     font-size: 14px;
   }
   .radar-head time {

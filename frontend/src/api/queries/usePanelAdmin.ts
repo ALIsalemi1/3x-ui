@@ -13,12 +13,16 @@ async function fetchPanelRole(): Promise<string> {
   return response.obj.role;
 }
 
-export function usePanelRole(): string | undefined {
-  const role = useQuery({
+export function usePanelRoleQuery() {
+  return useQuery({
     queryKey: keys.user.role(),
     queryFn: fetchPanelRole,
     staleTime: Infinity,
   });
+}
+
+export function usePanelRole(): string | undefined {
+  const role = usePanelRoleQuery();
   return role.isSuccess ? role.data : undefined;
 }
 
