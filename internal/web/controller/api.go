@@ -249,6 +249,7 @@ func (a *APIController) initRouter(g *gin.RouterGroup) {
 	// User info endpoint (used by frontend to determine role and usage)
 	api.GET("/user/info", a.userInfo)
 	api.GET("/user/overview", a.userOverview)
+	api.GET("/user/monitor", a.networkMonitor)
 }
 
 // BackuptoTgbot sends a backup of the panel data to Telegram bot admins.

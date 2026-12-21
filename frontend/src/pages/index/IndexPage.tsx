@@ -41,6 +41,7 @@ const XrayMetricsModal = lazy(() => import('./XrayMetricsModal'));
 const XrayLogModal = lazy(() => import('./XrayLogModal'));
 const AmneziaWGLogModal = lazy(() => import('./AmneziaWGLogModal'));
 const VersionModal = lazy(() => import('./VersionModal'));
+import NetworkMonitor from './NetworkMonitor';
 import './IndexPage.css';
 
 export default function IndexPage() {
@@ -177,6 +178,7 @@ export default function IndexPage() {
         <Layout className="content-shell">
           <Layout.Content className="content-area">
             {role === 'reseller' && <DashboardQuotaAlert />}
+            {(role === 'reseller' || isAdmin) && <NetworkMonitor key={role} expanded={!isAdmin} />}
             <Spin
               spinning={loading || !fetched}
               delay={200}
