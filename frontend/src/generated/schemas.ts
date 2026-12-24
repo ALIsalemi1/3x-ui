@@ -455,6 +455,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "subListen": {
         "type": "string"
       },
+      "subPageTheme": {
+        "type": "string"
+      },
       "subPath": {
         "type": "string"
       },
@@ -718,6 +721,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subJsonUserAgentRegex",
       "subKeyFile",
       "subListen",
+      "subPageTheme",
       "subPath",
       "subPort",
       "subProfileMode",
@@ -1235,6 +1239,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "subListen": {
         "type": "string"
       },
+      "subPageTheme": {
+        "type": "string"
+      },
       "subPath": {
         "type": "string"
       },
@@ -1506,6 +1513,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subJsonUserAgentRegex",
       "subKeyFile",
       "subListen",
+      "subPageTheme",
       "subPath",
       "subPort",
       "subProfileMode",

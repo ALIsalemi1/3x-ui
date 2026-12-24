@@ -638,6 +638,7 @@ func (a *SUBController) serveSubPage(c *gin.Context, basePath string, page PageD
 		}
 	}
 
+	subData["subPageTheme"] = a.settingService.GetSubPageTheme()
 	subDataJSON, err := json.Marshal(subData)
 	if err != nil {
 		subDataJSON = []byte("{}")

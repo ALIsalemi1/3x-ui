@@ -1,0 +1,107 @@
+.design-picker {
+  padding: 16px;
+  margin: 12px 0;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 14px;
+  min-width: 0;
+}
+.design-picker legend {
+  width: auto;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ant-color-text);
+  border: 0;
+}
+.design-picker p {
+  color: var(--ant-color-text-secondary);
+  margin: 0 0 14px;
+}
+.design-picker [role='status'] {
+  color: var(--ant-color-warning-text);
+}
+.design-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr));
+  gap: 12px;
+}
+.design-choices label {
+  cursor: pointer;
+  border: 1px solid var(--ant-color-border);
+  border-radius: 12px;
+  padding: 5px;
+  background: var(--ant-color-bg-container);
+  transition: border-color 0.15s;
+}
+.design-choices label:is(:hover, :has(input:checked)) {
+  border-color: var(--ant-color-primary);
+}
+.design-choices label:has(input:checked) {
+  box-shadow: 0 0 0 1px var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+}
+.design-choices label:focus-within {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 3px;
+}
+.design-preview {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2.1;
+  max-height: 142px;
+  border-radius: 8px;
+  background: var(--art), var(--scene);
+}
+.design-dial {
+  position: relative;
+  width: 29%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  direction: ltr;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  background: conic-gradient(var(--glow) 68%, #ffffff25 0);
+}
+.design-dial:before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  background: var(--scene);
+}
+.design-dial span {
+  position: relative;
+}
+.design-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 6px 6px;
+  color: var(--ant-color-text);
+}
+.design-name input {
+  margin: 0;
+  accent-color: var(--ant-color-primary);
+}
+@media (max-width: 600px) {
+  .design-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .design-name {
+    font-size: 12px;
+    padding-inline: 1px;
+  }
+  .design-dial {
+    font-size: 9px;
+  }
+}

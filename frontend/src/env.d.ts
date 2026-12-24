@@ -15,6 +15,7 @@ interface SubPageData {
   subUrl?: string;
   subJsonUrl?: string;
   subClashUrl?: string;
+  subPageTheme?: string;
   subTitle?: string;
   subSupportUrl?: string;
   subUpdates?: number;

@@ -193,6 +193,7 @@ var defaultValueMap = map[string]string{
 	"subJsonDns":                  "",
 	"subJsonFinalMask":            "",
 	"subJsonObservatory":          "",
+	"subPageTheme":                "silver",
 	"subThemeDir":                 "",
 	"datepicker":                  "gregorian",
 	"warp":                        "",
@@ -1270,6 +1271,22 @@ func (s *SettingService) GetSubJsonObservatory() (string, error) {
 	return s.getString("subJsonObservatory")
 }
 
+func validSubPageTheme(value string) bool {
+	switch value {
+	case "silver", "aurora", "sunset", "circuit", "orchid", "christmas", "minimal":
+		return true
+	}
+	return false
+}
+
+func (s *SettingService) GetSubPageTheme() string {
+	theme, err := s.getString("subPageTheme")
+	if err != nil || !validSubPageTheme(theme) {
+		return "silver"
+	}
+	return theme
+}
+
 func (s *SettingService) GetSubThemeDir() (string, error) {
 	return s.getString("subThemeDir")
 }
@@ -1652,6 +1669,11 @@ type SecretClears struct {
 }
 
 func (s *SettingService) UpdateAllSetting(allSetting *entity.AllSetting, clears SecretClears) error {
+	if allSetting.SubPageTheme == "" {
+		allSetting.SubPageTheme = s.GetSubPageTheme()
+	} else if !validSubPageTheme(allSetting.SubPageTheme) {
+		return errors.New("invalid subscription page theme")
+	}
 	switch allSetting.SubProfileMode {
 	case "", SubProfileModeNone, SubProfileModeBuiltin, SubProfileModeCustom:
 		allSetting.SubProfileMode = effectiveSubProfileMode(allSetting.SubProfileMode, allSetting.SubProfileUrl)

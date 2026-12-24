@@ -1,0 +1,154 @@
+[data-design='silver'] {
+  --scene: #162137;
+  --glow: #adbfea;
+  --second: #807cca;
+}
+[data-design='aurora'] {
+  --scene: #052e33;
+  --glow: #52e5c4;
+  --second: #547bf6;
+}
+[data-design='sunset'] {
+  --scene: #421d37;
+  --glow: #ffab72;
+  --second: #ec527c;
+}
+[data-design='circuit'] {
+  --scene: #081d41;
+  --glow: #73caff;
+  --second: #3366fa;
+}
+[data-design='orchid'] {
+  --scene: #301940;
+  --glow: #e4a5ff;
+  --second: #ec719c;
+}
+[data-design='minimal'] {
+  --scene: #171c25;
+  --glow: #dae3ee;
+  --second: #929cab;
+}
+[data-design] {
+  --art:
+    radial-gradient(
+      ellipse at 87% 14%,
+      color-mix(in srgb, var(--glow) 24%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse at 2% 92%,
+      color-mix(in srgb, var(--second) 25%, transparent),
+      transparent 60%
+    );
+}
+[data-design='minimal'] {
+  --art: linear-gradient(transparent, transparent);
+}
+[data-design='circuit'] {
+  --art:
+    linear-gradient(#69b7ff12 1px, transparent 1px) 0 0/24px 24px,
+    linear-gradient(90deg, #69b7ff12 1px, transparent 1px) 0 0/24px 24px;
+}
+.sub-design-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: var(--glow);
+  opacity: 0.64;
+  z-index: -1;
+}
+.subscription-page[data-design]:not([data-design='silver']) {
+  --sub-gold: var(--ant-color-primary);
+  --sub-line: color-mix(in srgb, var(--sub-gold) 23%, transparent);
+  --sub-surface: color-mix(in srgb, var(--sub-gold) 5%, transparent);
+  --bg-card: var(--ant-color-bg-container);
+  --sub-muted: var(--ant-color-text-secondary);
+  --sub-ink: var(--ant-color-text);
+  --bg-page: color-mix(in srgb, var(--sub-gold) 7%, var(--ant-color-bg-layout));
+  background: var(--art), var(--bg-page);
+}
+.subscription-page[data-design]:not([data-design='silver']) .sub-member-card {
+  background: var(--art), color-mix(in srgb, var(--glow) 7%, var(--bg-card));
+  border-color: var(--sub-line);
+  overflow: hidden;
+}
+.subscription-page[data-design]:not([data-design='silver']) .sub-member-card::after {
+  display: none;
+}
+.subscription-page:not(.is-dark) .sub-design-art {
+  color: var(--sub-gold);
+  opacity: 0.28;
+}
+.subscription-page[data-design]:not([data-design='silver']) .sub-usage {
+  --down: var(--sub-gold);
+  --up: color-mix(in srgb, var(--second) 76%, var(--sub-ink));
+}
+.subscription-page[data-design]:not([data-design='silver']) .sub-brand-mark,
+.subscription-page[data-design]:not([data-design='silver']) .sub-quick-actions .ant-btn-primary {
+  background: var(--sub-gold);
+  color: var(--bg-card);
+  border-color: transparent;
+  text-shadow: none;
+  box-shadow: none;
+}
+.subscription-page[data-design]:not([data-design='silver'])
+  .sub-quick-actions
+  .ant-btn-primary:hover {
+  background: color-mix(in srgb, var(--sub-gold) 85%, var(--sub-ink));
+}
+.subscription-page:is([data-design='minimal'], [data-design='circuit'])
+  :is(.sub-card, .sub-member-card, .sub-stat, .sub-usage, .sub-brand-mark) {
+  border-radius: 8px;
+  box-shadow: none;
+}
+.subscription-page[data-design='minimal'] :is(.sub-card, .sub-member-card, .sub-stat, .sub-usage) {
+  background: var(--bg-card);
+  border: 1px solid var(--sub-line);
+}
+.subscription-page[data-design='orchid'] .sub-brand-mark {
+  border-radius: 50%;
+}
+.subscription-page[data-design='aurora'] .sub-design-art {
+  mask-image: linear-gradient(90deg, black, transparent 42%, transparent 60%, black);
+}
+@media (max-width: 600px) {
+  .sub-member-card .sub-design-art {
+    opacity: 0.26;
+  }
+}
+
+[data-design='christmas'] {
+  --scene: #06362e;
+  --glow: #ffcf77;
+  --second: #e33852;
+  --art:
+    radial-gradient(ellipse at 85% 4%, #0ba77c38, transparent 65%),
+    radial-gradient(ellipse at 0% 98%, #be284736, transparent 58%);
+}
+.subscription-page.is-dark[data-design='christmas'] .sub-member-card {
+  background: var(--art), linear-gradient(130deg, #072621, #07362f);
+}
+[data-design='christmas'] .sub-design-art {
+  opacity: 0.92;
+}
+.subscription-page[data-design='christmas']:not(.is-dark) .sub-design-art {
+  opacity: 0.66;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sub-member-card .sub-snow {
+    animation: sub-snowfall 6s ease-in-out infinite alternate;
+  }
+}
+@keyframes sub-snowfall {
+  to {
+    transform: translate(6px, 22px);
+  }
+}
+
+.subscription-page[data-design='christmas'] .sub-member-status {
+  padding: 2px 10px;
+  background: var(--bg-card);
+  border-radius: 20px;
+}

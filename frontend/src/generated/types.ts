@@ -152,6 +152,7 @@ export interface AllSetting {
   subJsonUserAgentRegex: string;
   subKeyFile: string;
   subListen: string;
+  subPageTheme: string;
   subPath: string;
   subPort: number;
   subProfileMode: string;
@@ -341,6 +342,7 @@ export interface AllSettingView {
   subJsonUserAgentRegex: string;
   subKeyFile: string;
   subListen: string;
+  subPageTheme: string;
   subPath: string;
   subPort: number;
   subProfileMode: string;

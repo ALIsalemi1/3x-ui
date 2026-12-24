@@ -46,6 +46,7 @@ export class AllSetting {
   subJsonUserAgentRegex = '';
   subClashAutoDetect = false;
   subClashUserAgentRegex = '';
+  subPageTheme = 'silver';
   subTitle = '';
   subSupportUrl = '';
   subProfileMode: SubProfileMode = 'none';

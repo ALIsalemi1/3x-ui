@@ -1,3 +1,4 @@
+import { DesignArt, type Design } from './SubDesign';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Progress, Tag, theme } from 'antd';
@@ -9,6 +10,7 @@ import { usagePercent } from './subPageModel';
 import type { SubStatus } from './subPageModel';
 
 interface SubHeroProps {
+  design?: Design;
   actions?: ReactNode;
   status: SubStatus;
   daysLeft: number | null;
@@ -40,6 +42,7 @@ function splitSize(label: string): [string, string] {
 }
 
 export default function SubHero({
+  design = 'silver',
   actions,
   status,
   daysLeft,
@@ -93,27 +96,36 @@ export default function SubHero({
   return (
     <section className={healthy ? 'sub-hero' : 'sub-hero is-alert'}>
       <div className="sub-member-card">
-        <div className="sub-lead-stars" aria-hidden="true">
-          {Array.from({ length: 7 }, (_, index) => (
-            <span key={index} />
-          ))}
-        </div>
-        <div className="sub-space-planets" aria-hidden="true">
-          <span className="sub-space-planet sub-space-planet-ice" />
-          <span className="sub-space-planet sub-space-planet-ringed" />
-          <span className="sub-space-planet sub-space-planet-rock" />
-          <span className="sub-space-planet sub-space-planet-ocean" />
-          <span className="sub-space-planet sub-space-planet-desert" />
-          <span className="sub-space-planet sub-space-planet-violet" />
-        </div>
+        {design === 'silver' ? (
+          <>
+            {' '}
+            <div className="sub-lead-stars" aria-hidden="true">
+              {Array.from({ length: 7 }, (_, index) => (
+                <span key={index} />
+              ))}
+            </div>
+            <div className="sub-space-planets" aria-hidden="true">
+              <span className="sub-space-planet sub-space-planet-ice" />
+              <span className="sub-space-planet sub-space-planet-ringed" />
+              <span className="sub-space-planet sub-space-planet-rock" />
+              <span className="sub-space-planet sub-space-planet-ocean" />
+              <span className="sub-space-planet sub-space-planet-desert" />
+              <span className="sub-space-planet sub-space-planet-violet" />
+            </div>
+          </>
+        ) : (
+          <DesignArt design={design} />
+        )}{' '}
         <div className="sub-member-usage">
           <div className="sub-orbit-gauge">
-            <div className="sub-galaxy" aria-hidden="true">
-              <span className="sub-galaxy-meteors" />
-              <span className="sub-mini-galaxy" />
-              <span className="sub-mini-galaxy" />
-              <span className="sub-mini-galaxy" />
-            </div>
+            {design === 'silver' && (
+              <div className="sub-galaxy" aria-hidden="true">
+                <span className="sub-galaxy-meteors" />
+                <span className="sub-mini-galaxy" />
+                <span className="sub-mini-galaxy" />
+                <span className="sub-mini-galaxy" />
+              </div>
+            )}
             <Progress
               type="circle"
               className="sub-ring"

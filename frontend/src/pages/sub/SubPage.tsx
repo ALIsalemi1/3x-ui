@@ -23,11 +23,13 @@ import SubLinksTab from './SubLinksTab';
 import SubQrButton from './SubQrButton';
 import { buildSubApps, daysUntil, detectPlatform, resolveSubStatus } from './subPageModel';
 import './SubPage.css';
+import { getDesign, designs } from './SubDesign';
 
 const SubConfigsTab = lazy(() => import('./SubConfigsTab'));
 
 const subData = window.__SUB_PAGE_DATA__ || {};
 
+const design = getDesign(subData.subPageTheme);
 const sId = subData.sId || '';
 const subUrl = subData.subUrl || '';
 const subJsonUrl = subData.subJsonUrl || '';
@@ -159,14 +161,14 @@ export default function SubPage() {
         ...antdThemeConfig,
         token: {
           ...antdThemeConfig.token,
-          colorPrimary: isDark ? '#a8c9e6' : '#426b91',
-          colorInfo: isDark ? '#a8c9e6' : '#426b91',
+          colorPrimary: designs[design][isDark ? 1 : 0],
+          colorInfo: designs[design][isDark ? 1 : 0],
         },
       }}
       direction={direction}
     >
       {messageContextHolder}
-      <Layout className={pageClass} dir={direction}>
+      <Layout className={pageClass} data-design={design} dir={direction}>
         <Layout.Content className="sub-content">
           <Card className="sub-card">
             <SubHeader
@@ -179,6 +181,7 @@ export default function SubPage() {
             {announce && <Alert type="info" showIcon title={announce} className="sub-announce" />}
             <SubHero
               {...heroData}
+              design={design}
               lang={lang}
               actions={
                 subUrl ? (

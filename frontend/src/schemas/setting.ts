@@ -52,6 +52,7 @@ export const AllSettingSchema = z
     subJsonUserAgentRegex: z.string().max(2048).optional(),
     subClashAutoDetect: z.boolean().optional(),
     subClashUserAgentRegex: z.string().max(2048).optional(),
+    subPageTheme: z.string().optional(),
     subTitle: z.string().optional(),
     subSupportUrl: z.string().optional(),
     subProfileMode: SubProfileModeSchema.optional(),

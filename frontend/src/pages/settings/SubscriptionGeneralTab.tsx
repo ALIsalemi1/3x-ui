@@ -1,3 +1,4 @@
+import SubDesignPicker from './SubDesignPicker';
 import { Alert, Button, Input, InputNumber, Select, Switch, Tabs } from 'antd';
 import {
   BranchesOutlined,
@@ -276,6 +277,11 @@ export default function SubscriptionGeneralTab({
           label: catTabLabel(<IdcardOutlined />, t('pages.settings.profile'), isMobile),
           children: (
             <>
+              <SubDesignPicker
+                value={allSetting.subPageTheme}
+                custom={!!allSetting.subThemeDir?.trim()}
+                onChange={(subPageTheme) => updateSetting({ subPageTheme })}
+              />
               <SettingListItem
                 paddings="small"
                 title={t('pages.settings.subTitle')}
