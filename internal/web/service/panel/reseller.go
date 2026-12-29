@@ -17,7 +17,6 @@ import (
 
 // ResellerInfo is the admin-facing projection of a reseller account.
 type ResellerInfo struct {
-	SalesBlocked        bool    `json:"salesBlocked"`
 	Id                  int     `json:"id"`
 	Username            string  `json:"username"`
 	Role                string  `json:"role"`
@@ -46,7 +45,6 @@ func (s *ResellerService) ListResellers() ([]ResellerInfo, error) {
 		_ = db.Model(&model.ClientRecord{}).Where("owner_id = ?", u.Id).Count(&count).Error
 		result = append(result, ResellerInfo{
 			Id:                  u.Id,
-			SalesBlocked:        u.SalesBlocked,
 			Username:            u.Username,
 			Role:                u.Role,
 			UsageLimit:          u.UsageLimit,
