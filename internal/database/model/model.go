@@ -39,6 +39,8 @@ const (
 
 // User represents a user account in the 3x-ui panel.
 type User struct {
+	SalesHash              string  `json:"-" gorm:"default:'';index"`
+	SalesBlocked           bool    `json:"-" gorm:"default:false"`
 	Id                     int     `json:"id" gorm:"primaryKey;autoIncrement"`
 	Username               string  `json:"username"`
 	Password               string  `json:"password"`

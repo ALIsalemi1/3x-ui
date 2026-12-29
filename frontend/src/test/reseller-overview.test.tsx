@@ -17,6 +17,7 @@ test('shows the scoped quota and opens the client creation route', async () => {
   const gb = 1024 ** 3;
   vi.mocked(HttpUtil.get).mockResolvedValueOnce(
     new Msg(true, '', {
+      role: 'reseller',
       usageLimit: 20 * gb,
       usageUp: 2 * gb,
       usageDown: 3 * gb,
@@ -35,6 +36,7 @@ test('shows the scoped quota and opens the client creation route', async () => {
   );
 
   expect(await screen.findByText('15 GB')).toBeTruthy();
+  expect(screen.getByText('دسترسی API')).toBeTruthy();
   expect(screen.getByText('25.0%')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: /Add Client/i }));
   expect(await screen.findByText('/clients?new=1')).toBeTruthy();

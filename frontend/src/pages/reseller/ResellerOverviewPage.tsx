@@ -33,6 +33,7 @@ import AppSidebar from '@/layouts/AppSidebar';
 import { HttpUtil } from '@/utils';
 import { keys } from '@/api/queryKeys';
 import { QuotaAlert, quotaPolling, type ResellerQuota } from './QuotaAlert';
+import SalesAccess from './SalesAccess';
 import { formatQuotaBytes } from './formatQuotaBytes';
 
 interface ResellerOverview extends ResellerQuota {
@@ -96,6 +97,7 @@ export default function ResellerOverviewPage() {
                 </Col>
                 <Col>
                   <Space wrap>
+                    {overview?.role === 'reseller' && <SalesAccess />}
                     <Button
                       type="primary"
                       icon={<PlusOutlined />}

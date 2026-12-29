@@ -50,6 +50,7 @@ import { ClipboardManager } from '@/utils';
 import type { Msg } from '@/utils';
 
 interface ResellerInfo {
+  salesBlocked: boolean;
   id: number;
   username: string;
   role: string;
@@ -585,7 +586,28 @@ export default function AdminsPage() {
   ];
 
   const renderResellerActions = (record: ResellerInfo) => (
-    <Space>
+    <Space wrap>
+      <Popconfirm
+        title={
+          record.salesBlocked
+            ? 'دسترسی API فعال شود؟'
+            : 'دسترسی API قطع و توکن سایت و ربات باطل شود؟'
+        }
+        onConfirm={async () => {
+          const result = await HttpUtil.post(
+            '/panel/api/resellers/' + record.id + '/sales',
+            {
+              blocked: !record.salesBlocked,
+            },
+            { headers: { 'Content-Type': 'application/json' } },
+          );
+          if (result.success) refreshData();
+        }}
+      >
+        <Button size="small" danger={record.salesBlocked}>
+          {record.salesBlocked ? 'API مسدود' : 'API فعال'}
+        </Button>
+      </Popconfirm>
       <Tooltip title={t('edit', 'Edit')}>
         <Button size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
       </Tooltip>
@@ -668,7 +690,7 @@ export default function AdminsPage() {
     {
       title: t('table actions', 'Actions'),
       key: 'actions',
-      width: 240,
+      width: 310,
       render: (_: unknown, record: ResellerInfo) => renderResellerActions(record),
     },
   ];

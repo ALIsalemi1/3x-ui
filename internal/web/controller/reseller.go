@@ -32,6 +32,7 @@ func (a *ResellerController) initRouter(g *gin.RouterGroup) {
 	g = g.Group("/resellers")
 	g.Use(a.requireAdmin)
 
+	g.POST("/:id/sales", salesAccess)
 	g.GET("/list", a.list)
 	g.GET("/:id/clients", a.getClients)
 	g.GET("/:id/password", a.getPassword)

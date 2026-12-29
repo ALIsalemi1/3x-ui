@@ -45,6 +45,10 @@ func (a *APIController) checkAPIAuth(c *gin.Context) {
 	}
 	matchedScope := ""
 	if after, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer "); ok {
+		if strings.HasPrefix(after, "sale_") {
+			c.AbortWithStatus(http.StatusUnauthorized)
+			return
+		}
 		if row, matched := a.apiTokenService.MatchToken(after); matched {
 			matchedScope = row.Scope
 		}
@@ -194,6 +198,7 @@ func relAPIPath(fullPath string) string {
 
 // initRouter sets up the API routes for inbounds, server, and other endpoints.
 func (a *APIController) initRouter(g *gin.RouterGroup) {
+	registerSales(g.Group("/panel/api/sales/v1"))
 	// Main API group
 	api := g.Group("/panel/api")
 	api.Use(a.checkAPIAuth)
@@ -204,6 +209,8 @@ func (a *APIController) initRouter(g *gin.RouterGroup) {
 	api.Use(middleware.CSRFMiddleware())
 	api.Use(middleware.RBACMiddleware())
 
+	api.GET("/user/sales", salesStatus)
+	api.POST("/user/sales/:action", salesManage)
 	api.GET("/openapi.json", ServeOpenAPISpec)
 
 	// Inbounds API

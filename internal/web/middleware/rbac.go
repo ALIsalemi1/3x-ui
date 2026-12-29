@@ -12,6 +12,7 @@ import (
 // Routes which operate on an individual client also verify its ownership in
 // the handler. Keep global export, import, reset and deletion owner-only.
 var resellerAllowedRoutes = map[string]bool{
+	"GET user/sales": true, "POST user/sales/:action": true,
 	"GET user/info": true, "GET user/overview": true, "GET user/monitor": true,
 	"POST setting/all": true, "POST setting/defaultSettings": true,
 	"GET server/status": true, "GET server/getPanelUpdateInfo": true,
